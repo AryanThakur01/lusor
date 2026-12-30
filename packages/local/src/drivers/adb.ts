@@ -196,9 +196,12 @@ function adbTextArgs(text: string): string[] {
   return args;
 }
 
-function textProblem(verb: string, text: string): string | undefined {
+export function textProblem(verb: string, text: string): string | undefined {
   if (text === "") return `${verb} params missing 'text'`;
   if (text.includes("\0")) return `${verb}: text may not contain NUL bytes`;
+  if (text.includes("\t")) {
+    return `${verb}: text may not contain tab characters (\\t) because Tab moves focus out of the field; use key/press "tab" instead`;
+  }
   if (/[^\x00-\x7f]/.test(text)) {
     const bytes = Buffer.byteLength(text, "utf8");
     if (bytes > CLIPBOARD_MAX_BYTES) {

@@ -402,6 +402,31 @@ fi`);
     expect(calls()).toEqual([]);
   });
 
+  test("refuses tab characters before running adb across type, type_secret, targeted fill, long ASCII, and Unicode", async () => {
+    const target = { bounds: { left: 32, top: 208, right: 688, bottom: 296 } };
+    const cases: Array<{ verb: "type" | "type_secret"; params: Record<string, unknown> }> = [
+      { verb: "type", params: { text: "a\tb c", clear: true, target } },
+      { verb: "type", params: { text: "a\tb", clear: false, append_at_end: true, target } },
+      { verb: "type", params: { text: "longer_than_twelve\tchars", clear: true } },
+      { verb: "type", params: { text: "caf\u00e9\tlatte" } },
+      { verb: "type", params: { text: "secret_flag\t123456", secret: true, clear: true, target } },
+      { verb: "type_secret", params: { text: "secret_verb\t123456", clear: true, target } },
+    ];
+    for (const { verb, params } of cases) {
+      const out = await send(verb, params);
+      expect(out).toEqual({
+        answered: true,
+        reply: {
+          ok: false,
+          verb,
+          exit_code: 1,
+          error: `${verb}: text may not contain tab characters (\\t) because Tab moves focus out of the field; use key/press "tab" instead`,
+        },
+      });
+    }
+    expect(calls()).toEqual([]);
+  });
+
   test("passes shell metacharacters as one escaped argument", async () => {
     const out = await send("type", { text: "a;b $(id)" });
     expect(out).toMatchObject({ answered: true, reply: { ok: true } });

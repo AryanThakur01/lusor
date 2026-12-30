@@ -6,8 +6,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { formatElements, type StructuredNode } from "@lusor/format";
 import type { CaptureOutcome, CaptureReply, CaptureRequest, VerbOutcome, VerbRequest } from "../device-driver.js";
-import { CLIPBOARD_MAX_BYTES } from "../shortcuts.js";
-import { AdbDriver } from "./adb.js";
+import { AdbDriver, textProblem } from "./adb.js";
 
 const REMOTE_DEX = "/data/local/tmp/lusor-android-engine.dex";
 const ENGINE_MAIN = "com.lusor.agent.LocalMain";
@@ -131,18 +130,6 @@ function targetCenter(target: unknown): { x: number; y: number } | undefined {
     return undefined;
   }
   return { x: Math.round((l + r) / 2), y: Math.round((t + b) / 2) };
-}
-
-function validateTypeText(verb: string, text: string): string | undefined {
-  if (text === "") return `${verb} params missing 'text'`;
-  if (text.includes("\0")) return `${verb}: text may not contain NUL bytes`;
-  if (/[^\x00-\x7f]/.test(text)) {
-    const bytes = Buffer.byteLength(text, "utf8");
-    if (bytes > CLIPBOARD_MAX_BYTES) {
-      return `${verb}: text is ${bytes} bytes of UTF-8; at most ${CLIPBOARD_MAX_BYTES} fit`;
-    }
-  }
-  return undefined;
 }
 
 function replyError(reply: Record<string, unknown>, fallback: string): string {
@@ -730,7 +717,7 @@ export class AndroidEngineDriver extends AdbDriver {
     signal?: AbortSignal,
   ): Promise<VerbOutcome> {
     const text = typeof params.text === "string" ? params.text : "";
-    const problem = validateTypeText(verb, text);
+    const problem = textProblem(verb, text);
     if (problem) return verbFailure(verb, problem);
 
     const isSecret = verb === "type_secret" || params.secret === true;

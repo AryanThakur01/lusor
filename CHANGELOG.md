@@ -4,6 +4,22 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.33 (2026-12-30)
+
+### Changed
+
+- **Rust CLI `0.2.12` (`crates/lusor-cli`).** Bumped `lusor-cli` to `0.2.12` in the source release so `lusor --version` distinguishes builds containing the loopback host validation fix. The npm `lusor-ai` package remains at `0.2.11`.
+- **Community app skill (`skills-unverified/shop`).** Updated the Shop Android community skill. [#210](https://github.com/lusor-ai/lusor/pull/210) by [@chetansaini53](https://github.com/chetansaini53).
+
+### Security
+
+- **Loopback host validation in Rust CLI (`crates/lusor-cli`).** Replaced prefix-based `127.` host matching in `is_loopback_host` (`crates/lusor-cli/src/lib.rs`) with exact `localhost` matching and parsed `IpAddr::is_loopback` validation, canonicalized resolved cloud origins in `doctor`, and bypassed environment HTTP proxies on permitted plaintext loopback requests in `doctor` and `skills` so domains starting with `127.` cannot pass loopback checks for plaintext HTTP API or skill archive requests. Reported by [@rohitsux](https://github.com/rohitsux).
+
+### Fixed
+
+- **Android horizontal tab input refusal (`packages/local`, `crates/lusor-drivers`, `crates/lusor-cli`).** Rejected horizontal tab (`\t`) characters upfront before tapping, clearing, or typing on Android in `AdbDriver`, `AndroidEngineDriver`, `lusor-drivers` (`validate_android_text`), and `lusor-cli`, directing callers to `key` or `press` `tab` instead of shifting focus out of the active field while keeping Apple text typing unchanged. Reported by [@juanjosezap](https://github.com/juanjosezap) in [lusor-ai/phone-cli#33](https://github.com/lusor-ai/phone-cli/issues/33).
+- **Decimal and numeric boundaries in `RowReading` (`packages/local`).** Preserved numeric token and decimal boundaries in `rowReading` and `sameReading` (`packages/local/src/row-reading.ts`) so distinct numeric values such as `Storage 1.25 GB` and `Storage 12.5 GB` do not collapse to identical digits and match as equal. Reported by [@AkhilTrivediX](https://github.com/AkhilTrivediX).
+
 ## 0.7.32 (2026-12-30)
 
 ### Added

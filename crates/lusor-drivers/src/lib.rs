@@ -13,10 +13,10 @@ pub use adb::{
     encode_adb_text_args, is_android_permission_prompt, parse_adb_devices,
     parse_android_form_factor_probe, parse_current_display_size, parse_foreground_activity,
     parse_foreground_package, parse_wm_size, resolve_android_app_alias, validate_activity_name,
-    validate_open_url, validate_package_name, validate_text, AdbClient, AdbConnection, AdbDevice,
-    AdbDeviceState, AdbError, AndroidDeviceProbe, AndroidDoctorReport, AndroidUiCapture, DeviceOs,
-    FormFactor, SwipeDirection, ANDROID_DISPLAY_SIZE_COMMAND, ANDROID_FOREGROUND_COMMAND,
-    ANDROID_PERMISSION_PROMPT_PACKAGES, MAX_TEXT_CHARS,
+    validate_android_text, validate_open_url, validate_package_name, validate_text, AdbClient,
+    AdbConnection, AdbDevice, AdbDeviceState, AdbError, AndroidDeviceProbe, AndroidDoctorReport,
+    AndroidUiCapture, DeviceOs, FormFactor, SwipeDirection, ANDROID_DISPLAY_SIZE_COMMAND,
+    ANDROID_FOREGROUND_COMMAND, ANDROID_PERMISSION_PROMPT_PACKAGES, MAX_TEXT_CHARS,
 };
 pub use humanize::{
     build_android_motionevent_script, clamp_point_to_screen, ease_in_out_cosine,

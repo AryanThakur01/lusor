@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { StructuredNode } from "@lusor/format";
@@ -895,4 +895,45 @@ describe("AndroidEngineDriver humanize motion", () => {
       ["-s", "emulator-5554", "shell", "input", "text", "fallback"],
     ]);
   });
+
+  test.each([true, false])(
+    "refuses tab characters upfront with zero engine or adb commands when humanize is %s",
+    async (humanize) => {
+      const { bin, logPath } = makeFakeAdb(
+        `adb-tab-refusal-${humanize}`,
+        `
+        log({ kind: "argv", args });
+        process.exit(0);
+        `,
+      );
+      const driver = new AndroidEngineDriver("emulator-5554", dir, bin, {
+        dexPath: fakeDex,
+        humanize,
+      });
+      const target = { bounds: { left: 100, top: 200, right: 300, bottom: 260 } };
+      const cases: Array<{ verb: "type" | "type_secret"; params: Record<string, unknown> }> = [
+        { verb: "type", params: { text: "a\tb c", clear: true, target } },
+        { verb: "type", params: { text: "longer_than_twelve\tchars", clear: false, append_at_end: true, target } },
+        { verb: "type", params: { text: "caf\u00e9\tlatte", humanize: false } },
+        { verb: "type_secret", params: { text: "secret_verb\t123456", clear: true, target } },
+      ];
+      try {
+        for (const { verb, params } of cases) {
+          const out = await driver.dispatch({ verb, params });
+          expect(out).toEqual({
+            answered: true,
+            reply: {
+              ok: false,
+              verb,
+              exit_code: 1,
+              error: `${verb}: text may not contain tab characters (\\t) because Tab moves focus out of the field; use key/press "tab" instead`,
+            },
+          });
+        }
+      } finally {
+        await driver.close();
+      }
+      expect(existsSync(logPath)).toBe(false);
+    },
+  );
 });

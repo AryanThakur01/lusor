@@ -489,7 +489,7 @@ pub struct AndroidDoctorReport {
     pub fix: Option<String>,
 }
 
-/// Validates user-supplied text before sending any tap, clear, or text action to Android.
+/// Validates user-supplied text before sending a text action to a device.
 ///
 /// # Errors
 ///
@@ -508,6 +508,23 @@ pub fn validate_text(text: &str) -> Result<(), AdbError> {
         return Err(AdbError::InvalidInput(format!(
             "text must be at most {MAX_TEXT_CHARS} characters"
         )));
+    }
+    Ok(())
+}
+
+/// Validates user-supplied text before sending any tap, clear, or text action to Android.
+///
+/// # Errors
+///
+/// Returns [`AdbError::InvalidInput`] if `text` fails [`validate_text`] or contains a horizontal
+/// tab (`\t`), which shifts Android input focus to the next control.
+pub fn validate_android_text(text: &str) -> Result<(), AdbError> {
+    validate_text(text)?;
+    if text.contains('\t') {
+        return Err(AdbError::InvalidInput(
+            "text must not contain tab characters (\\t); use `phone press tab` to move focus"
+                .to_string(),
+        ));
     }
     Ok(())
 }
@@ -2142,10 +2159,11 @@ impl AdbClient {
     ///
     /// # Errors
     ///
-    /// Returns [`AdbError::InvalidInput`] if `text` is empty, contains NUL bytes, or exceeds
-    /// [`MAX_TEXT_CHARS`], or [`AdbError::CommandFailed`] / [`AdbError::TimedOut`] if `adb` fails.
+    /// Returns [`AdbError::InvalidInput`] if `text` is empty, contains NUL bytes or horizontal
+    /// tab (`\t`), or exceeds [`MAX_TEXT_CHARS`], or [`AdbError::CommandFailed`] /
+    /// [`AdbError::TimedOut`] if `adb` fails.
     pub fn text(&self, text: &str) -> Result<(), AdbError> {
-        validate_text(text)?;
+        validate_android_text(text)?;
 
         for (idx, line) in text.split('\n').enumerate() {
             let line = line.strip_suffix('\r').unwrap_or(line);
@@ -3133,8 +3151,40 @@ esac"#,
         );
         assert!(validate_text("").is_err());
         assert!(validate_text("hello\0world").is_err());
+        assert!(validate_text("\t").is_ok());
+        assert!(validate_text("hello\tworld").is_ok());
         assert!(validate_text(&"a".repeat(MAX_TEXT_CHARS + 1)).is_err());
         assert!(validate_text(&"a".repeat(MAX_TEXT_CHARS)).is_ok());
+        assert!(validate_android_text("").is_err());
+        assert!(validate_android_text("hello\0world").is_err());
+        for tabbed in ["\t", "hello\tworld", "\tabc", "abc\t"] {
+            let err = validate_android_text(tabbed).expect_err("tab must be rejected");
+            assert!(matches!(err, AdbError::InvalidInput(_)));
+            assert!(err.to_string().contains("phone press tab"), "{err}");
+        }
+        assert!(validate_android_text(&"a".repeat(MAX_TEXT_CHARS + 1)).is_err());
+        assert!(validate_android_text(&"a".repeat(MAX_TEXT_CHARS)).is_ok());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn adb_client_text_refuses_tab_without_invoking_adb() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("calls.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!(r#"printf '%s\n' "$*" >> "{}""#, log.display()),
+        );
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        let err = client
+            .text("hello\tworld")
+            .expect_err("tab must be rejected before invoking adb");
+        assert!(matches!(err, AdbError::InvalidInput(_)));
+        assert!(err.to_string().contains("phone press tab"), "{err}");
+        assert!(
+            !log.exists(),
+            "adb must not be invoked when text contains tab"
+        );
     }
 
     #[cfg(unix)]
