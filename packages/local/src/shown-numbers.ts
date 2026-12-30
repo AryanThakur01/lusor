@@ -26,6 +26,23 @@ const HAN = new RegExp(
   `(?<![\\d.])${COUNT}(?:${HAN_YI}(?:${GAP}${COUNT}${HAN_WAN})?|${HAN_WAN})(?:${GAP}${COUNT}千(?![万萬亿億米克瓦]))?`, "g",
 );
 
+// INVARIANT: standalone Cr is Indian banking Credit notation and bare L means litres; scale Cr only before lakh/L and L only after rupee or crore/Cr.
+const INDIAN_COUNT = `(?:\\d{1,3}(?:,\\d{2,3})*,\\d{3}|\\d+)(?:\\.\\d+)?`;
+const CRORE_WORD = "crores?(?![a-z])";
+const CRORE_ANY = "(?:crores?|cr)(?![a-z])";
+const LAKH = "(?:lakhs?|lacs?)(?![a-z])";
+const BARE_L = "l(?![a-z])";
+const THOUSAND = "(?:thousand|k)(?![a-z])";
+// INVARIANT: do not start inside a grouped number ("000 lakh" in "1 000 lakh") or stop before a smaller trailing unit ("2 lakh 50 thousand").
+const INDIAN_START = `(?<![\\d.,'\\u2019])(?<!\\d${SPACE}(?=\\d{3}(?!\\d)))`;
+const noSmallerPart = (units: string) => `(?!${GAP}\\d[\\d.,'\\u2019 \\u00a0\\u202f]*(?:${units}))`;
+const AFTER_CRORE = noSmallerPart(`${LAKH}|${BARE_L}|${THOUSAND}`);
+const AFTER_LAKH = noSmallerPart(THOUSAND);
+const INDIAN = new RegExp(
+  `${INDIAN_START}(?:(${INDIAN_COUNT})${GAP}(?:${CRORE_ANY}${GAP}(${INDIAN_COUNT})${GAP}(?:${LAKH}|${BARE_L})${AFTER_LAKH}|${CRORE_WORD}${AFTER_CRORE})`
+  + `|(${INDIAN_COUNT})${GAP}${LAKH}${AFTER_LAKH}|(?<=(?:₹|(?<![a-z])rs\\.?)${GAP})(${INDIAN_COUNT})${GAP}${BARE_L}${AFTER_LAKH})`, "gi",
+);
+
 /** The values a written number can stand for. "1.299" is 1.299 or 1299, since the page does not say which way it writes numbers. */
 function readings(token: string): number[] {
   const out: number[] = [];
@@ -78,6 +95,14 @@ export class ShownNumbers {
         this.values.add(value);
         if (NEGATIVE.test(text.slice(Math.max(0, match.index - 6), match.index))) this.values.add(-value);
       }
+    }
+    for (const match of text.matchAll(INDIAN)) {
+      const [, crore, croreLakh, lakh, rupeeLakh] = match;
+      const scaled = (count: string | undefined, zeros: number) => (count ? Number(`${count.replace(/,/g, "")}e${zeros}`) : 0);
+      const value = scaled(crore, 7) + scaled(croreLakh, 5) + scaled(lakh ?? rupeeLakh, 5);
+      if (!Number.isFinite(value)) continue;
+      this.values.add(value);
+      if (NEGATIVE.test(text.slice(Math.max(0, match.index - 6), match.index))) this.values.add(-value);
     }
     for (const [run] of text.matchAll(DIALLED)) this.dialled.add(run.replace(/\D/g, ""));
   }
