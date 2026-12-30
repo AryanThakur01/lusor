@@ -14,7 +14,7 @@ Open `com.shopify.arrive`. Treat account details shown in the Home header (`Acco
 ## Reading screens cleanly
 
 - Prefer `read` over interactive-only snapshots. Shop wraps most labels in sibling or child text nodes next to unlabeled `view`, `button`, `input`, or `checkbox` containers, so interactive-only snapshots emit unlabeled refs across Home, Search, and Filter sheets.
-- On the signed-out launch screen, the animated product collage shifts bounds between turns and invalidates sequence-pinned refs. Tap `Get Started` using a text selector if prompted, then stop for the user at the `shop.app` Chrome Custom Tab sign-in screen (there is no guest skip).
+- On the signed-out launch screen, the animated product collage shifts bounds between turns and invalidates sequence-pinned refs. Tap `Get Started` using a text selector if prompted, then stop for the user at the `shop.app` Chrome Custom Tab sign-in screen. If the launch screen shows `Skip` at the top right (description `Skip Get Started`), it opens Home without signing in. Search, filters, product pages, reviews and policies work signed out.
 
 ## Search and safe card taps
 
@@ -30,12 +30,22 @@ Open `com.shopify.arrive`. Treat account details shown in the Home header (`Acco
 - After applying Filter-sheet selections, Shop displays no numeric count badge on the Filter button. Verify activation by checking that the `Filter` `view` is `[checked]` (visually solid black) while adjacent unselected pills update to category suggestions.
 - The `Price` pill opens four preset range pills (all initially `[checked]`) and a dual-thumb range slider with no numeric text field. To set a custom ceiling in one drag, take one screenshot (or inspect slider bounds) and drag the right (`Max`) thumb horizontally to slightly below `target / max` along the track. Avoid micro-drags shorter than roughly 40 px (Android touch slop ignores them); as soon as `read` confirms a ceiling at or below the requested limit, tap `Done` immediately.
 - Filter-sheet sizes use US sizing (`US 4` to `US 14`), whereas product pages may list UK or merchant-specific sizes. Always verify the exact size system on the product page.
+- To leave a sheet without applying changes, tap `Close` at its top right. Never tap `Close sheet`: its frame covers the whole screen, so a tap on it lands inside the sheet and can switch on a filter there. Nothing is applied until `Done`.
+- When a preset price range is enough, tap it and then `Done`. The `Price` pill is then labelled `$`, so a text selector for `Price` no longer finds it. Skip the very long `Ships to` country list at the end of the Filter sheet unless the user asks about it.
+- A price range can change the price printed on a result card, because the card may switch to the cheaper size that fits the range. The product can still have sizes above the ceiling. Never report a card price as the price of a size the user asked for. Open the product, select that size and read the price again.
 
 ## Product variants and sold-out traps
 
 - Sold-out sizes (visually struck through) are not marked `[disabled]` or `Sold out` in the accessibility tree; they appear identical to available `radio` controls.
 - Do not run a full scroll down to check `Add to cart` vs `Sold out`, because a full scroll moves the size radios off screen. Check stock while staying at the top of the product page either by taking one screenshot of the size grid (struck-through pills are sold out) or by tapping the target size radio and reading the updated screen: a sold-out selection prints `Sold out`, drops compare-at and discount lines (shifting subsequent ref numbers down by 1), and marks Quantity `Increment` as `[disabled]`.
 - Always re-read fresh refs after any variant tap, and restore the starting size if you changed it only to verify availability.
+- When `Add to cart` is partly hidden behind the bottom navigation bar, it can appear as a wide `button` with no name below Quantity. Do not tap a wide unnamed button there, and do not tap the navigation bar by coordinates on a product page.
+
+## Lowest rated reviews
+
+- Tap the star rating under the product title to open all reviews without scrolling down the page. Read the breakdown first (for example `0% of reviews were 1 star`) to learn the lowest rating that exists. Several reviews can share the lowest rating, so sort before you answer unless every review is already on screen.
+- To sort, tap the `Filters` icon above the reviews with a description selector, then `Sort by`, `Rating: Low → High` and `Done`. The icon scrolls away with the page, so scroll up if it is missing.
+- Report every review that shares the lowest rating, with the star rating. The lowest one can still be 4 stars. Leave out reviewer names and never tap `Helpful`.
 
 ## Delivery, returns and policy WebViews
 
