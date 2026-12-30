@@ -960,6 +960,7 @@ fn parse_uiautomator_internal(
     collect_packages: bool,
     mut raw_elements: Option<&mut Vec<InteractElement>>,
 ) -> ParsedHierarchy {
+    let screen_input = screen_input.filter(|s| s.width > 0 && s.height > 0);
     let mut rotation = 0u32;
     let mut saw_hierarchy = false;
     let mut screen = screen_input;
@@ -1415,5 +1416,140 @@ mod tests {
             !multi_fmt.contains("<Button /> \"PopupLabel\""),
             "{multi_fmt}"
         );
+    }
+
+    struct StaticScreenBackend {
+        screen: RawScreen,
+        taps: Vec<crate::interact::Point>,
+    }
+
+    impl crate::interact::InteractBackend for StaticScreenBackend {
+        fn platform(&self) -> lusor_format::Platform {
+            lusor_format::Platform::Android
+        }
+
+        fn read_screen(&mut self) -> Result<RawScreen, String> {
+            Ok(self.screen.clone())
+        }
+
+        fn tap(&mut self, point: crate::interact::Point) -> Result<(), String> {
+            self.taps.push(point);
+            Ok(())
+        }
+
+        fn type_text(&mut self, _text: &str, _clear: bool) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn set_value(
+            &mut self,
+            _frame: crate::interact::Frame,
+            _value: &str,
+        ) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn swipe(
+            &mut self,
+            _start: crate::interact::Point,
+            _end: crate::interact::Point,
+            _duration_ms: u32,
+        ) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn key(&mut self, _key: Option<&str>, _key_code: Option<u32>) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn back(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn home(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn recent(&mut self) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn open_app(&mut self, _app: &str, _activity: Option<&str>) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn spinner_dropdown_snapshot_preserves_physical_display_size_and_allows_tap_text() {
+        let xml = r#"<hierarchy rotation="0">
+  <node class="android.widget.FrameLayout" package="com.example.video" enabled="true" bounds="[420,978][888,1266]">
+    <node class="android.widget.ListView" package="com.example.video" scrollable="false" enabled="true" bounds="[420,978][888,1266]">
+      <node class="android.widget.CheckedTextView" package="com.example.video" text="Auto" clickable="true" enabled="true" bounds="[420,978][888,1122]" />
+      <node class="android.widget.CheckedTextView" package="com.example.video" text="Higher picture quality" clickable="true" enabled="true" bounds="[420,1122][888,1266]" />
+      <node class="android.widget.CheckedTextView" package="com.example.video" text="Data saver" clickable="true" enabled="true" bounds="[420,1266][960,1410]" />
+    </node>
+  </node>
+</hierarchy>"#;
+        let screen = ScreenSize::new(1080, 2400);
+        let snap = parse_uiautomator_snapshot(xml, Some(screen));
+        assert_eq!(snap.size, Some(screen));
+
+        let mut engine = crate::interact::InteractEngine::new(StaticScreenBackend {
+            screen: snap,
+            taps: Vec::new(),
+        });
+        let target_a = crate::interact::Target::Selector(crate::interact::Selector::text(
+            "Higher picture quality",
+        ));
+        let tapped_a = engine.tap(&target_a).expect("tap spinner item inside root");
+        assert_eq!(tapped_a.point, crate::interact::Point { x: 654, y: 1194 });
+
+        let target_b =
+            crate::interact::Target::Selector(crate::interact::Selector::text("Data saver"));
+        let tapped_b = engine
+            .tap(&target_b)
+            .expect("tap spinner item extending past popup root bounds");
+        assert_eq!(tapped_b.point, crate::interact::Point { x: 690, y: 1338 });
+        assert_eq!(
+            engine.backend().taps,
+            vec![
+                crate::interact::Point { x: 654, y: 1194 },
+                crate::interact::Point { x: 690, y: 1338 },
+            ]
+        );
+    }
+
+    #[test]
+    fn tall_scroll_container_clips_visibility_to_physical_display_size() {
+        let xml = r#"<hierarchy rotation="0">
+  <node class="androidx.recyclerview.widget.RecyclerView" package="com.example.video" scrollable="true" enabled="true" bounds="[0,0][1080,4642]">
+    <node class="android.widget.TextView" package="com.example.video" text="Top Video" clickable="true" enabled="true" bounds="[48,300][1032,420]" />
+    <node class="android.widget.TextView" package="com.example.video" text="Edge Video" clickable="true" enabled="true" bounds="[48,2300][1032,2500]" />
+    <node class="android.widget.TextView" package="com.example.video" text="Offscreen Video" clickable="true" enabled="true" bounds="[48,2600][1032,2720]" />
+  </node>
+</hierarchy>"#;
+        let screen = ScreenSize::new(1080, 2400);
+        let parsed = parse_uiautomator_hierarchy(xml, Some(screen));
+        assert_eq!(parsed.screen, Some(screen));
+        assert_eq!(parsed.nodes.len(), 3);
+        assert_eq!(parsed.nodes[0].visibility_pct.to_bits(), 51.0_f64.to_bits());
+        assert_eq!(parsed.nodes[1].text.as_deref(), Some("Top Video"));
+        assert_eq!(
+            parsed.nodes[1].visibility_pct.to_bits(),
+            100.0_f64.to_bits()
+        );
+        assert_eq!(parsed.nodes[2].text.as_deref(), Some("Edge Video"));
+        assert_eq!(parsed.nodes[2].visibility_pct.to_bits(), 50.0_f64.to_bits());
+    }
+
+    #[test]
+    fn zero_physical_screen_does_not_drop_visible_nodes() {
+        let xml = r#"<hierarchy rotation="0">
+  <node class="android.widget.Button" package="com.example.app" text="Continue" clickable="true" enabled="true" bounds="[100,200][500,320]" />
+</hierarchy>"#;
+        let parsed = parse_uiautomator_hierarchy(xml, Some(ScreenSize::new(0, 0)));
+        assert_eq!(parsed.screen, None);
+        assert_eq!(parsed.nodes.len(), 1);
+        assert_eq!(parsed.nodes[0].text.as_deref(), Some("Continue"));
     }
 }

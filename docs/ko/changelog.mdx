@@ -4,14 +4,57 @@ description: "Lusor 앱, API, Lusor Phone, Lusor Mac 앱의 새로운 기능과 
 rss: true
 ---
 
+<Update label="2026년 12월 30일" description="12월 30일" tags={["API", "SDK", "Integrations", "CLI", "iOS", "Android", "Skills", "Cloud Phones", "Community"]} rss={{ title: "2026년 12월 30일", description: "호스팅 웹 API가 29개 엔드포인트를 /v1/web/*으로 이전하고 6개 AI Search 엔드포인트, @lusor/sdk 3.0.0, 9개 섹션 API 레퍼런스, 레거시 리디렉션을 출시했습니다. 네이티브 Lusor Zapier 앱 Private Beta v1.0.0, browseapps.sh 7개 앱 10개 인터랙티브 앱 맵 확장 및 chrome:v1 화면 핑거프린팅 패리티 규격 소스 반영, 오픈소스 Lusor v0.7.26~v0.7.33의 MIT --humanize, 신규 Kit 4종, CJK 및 인도 숫자 파싱, Rust CLI 0.2.12 루프백 보안 수정, 드라이버 및 커뮤니티 스킬, phone-cli v0.7.2 및 v0.7.3, blood-phone v0.4.0, Lusor Cloud 실행 안정성 개선이 포함되었습니다.", date: "2026-12-30" }}>
+## 호스팅 웹 API(`/v1/web/*`), `@lusor/sdk` `3.0.0`, 개편된 API 레퍼런스
+
+**29개의 호스팅 조회 엔드포인트가 `/v1/data/*`에서 `/v1/web/*`으로 이전되었으며, 6개의 신규 AI Search 엔드포인트, npm의 `@lusor/sdk` `3.0.0`, 9개 작업별 섹션으로 개편된 API 레퍼런스를 제공합니다.** [웹 API](/ko/core/web-api)를 참고하세요.
+
+- OpenAPI, npm의 `@lusor/sdk` `3.0.0`, Python `lusor` SDK, 영문 및 한국어 문서 전반에서 29개 호스팅 조회 엔드포인트를 `/v1/data/*`(`client.data.*`)에서 `/v1/web/*`(`client.web.*`)으로 이전하고, `/core/data-api`와 `/api-reference/data/*`를 유지하는 62개 리디렉션을 추가했습니다.
+- 구조화된 답변 텍스트, 인용 URL, 모델 메타데이터를 반환하는 6개의 호스팅 AI Search 엔드포인트를 `/v1/web/ai-search/*`(`chatgpt`, `claude`, `perplexity`, `gemini`, `google`, `bing-copilot`)에 추가했습니다.
+- 영문 및 한국어 API 레퍼런스의 195개 전체 오퍼레이션을 9개 작업별 섹션으로 재구성하고, 폐기된 기기 동사 및 레거시 경로에 대한 40개의 HTTP 301 리디렉션과 [직접 턴](/ko/interact/direct) 마이그레이션 표를 추가했으며, `docs.lusor.ai` 전반의 깨진 페이지 간 앵커와 한국어 자동 링크된 MCP URL을 수정했습니다.
+
+## Lusor 네이티브 Zapier 앱 (Private Beta, `v1.0.0`)
+
+**MIT 라이선스의 Lusor 네이티브 Zapier 앱 Private Beta로 Zapier에서 바로 휴대폰 작업을 실행하세요.** [Zapier](/ko/connect/zapier)를 참고하세요.
+
+- Private Beta 초대 링크로 사용할 수 있는 MIT 네이티브 Lusor Zapier 앱(`integrations/zapier`)과 Private Beta 설정 가이드를 추가했습니다.
+- `v1.0.0`은 워크스페이스 API 키 인증, 동적 휴대폰 선택기, `max_credits` 및 재시도 안전성을 갖춘 `Run Phone Task`, `Get Phone Task Result`를 지원합니다.
+
+## `browseapps.sh` 인터랙티브 앱 맵 및 `chrome:v1` 패리티 규격
+
+**[browseapps.sh](https://browseapps.sh/)가 7개 앱에 걸친 10개의 검증된 인터랙티브 앱 맵을 제공하며, `chrome:v1` 화면 핑거프린팅 패리티 규격이 소스에 반영되었습니다.**
+
+- [browseapps.sh](https://browseapps.sh/)를 7개 앱 10개의 검증된 인터랙티브 앱 맵(Amazon Shopping Android/iOS, Airbnb Android/iOS, Uber Eats Android, YouTube Android, Google Maps Android, Spotify Android, Settings Android/iOS)으로 확장하고, Map View에서 제목 없는 화면의 표시 라벨을 더 깔끔하게 개선했습니다.
+- `@lusor/local`과 `phone-cli`의 패리티 규격으로 `chrome:v1` 안정 크롬 화면 핑거프린팅과 `app_maps/SCHEMA.md`의 14개 언어 간 패리티 테스트 벡터를 소스에 반영했습니다(`phone-cli` `v0.7.3`에는 아직 포함되지 않았습니다).
+
+## 오픈소스 Lusor `v0.7.26`~`v0.7.33`, Kit, 커뮤니티 스킬
+
+**`lusor-ai/lusor` `v0.7.26`~`v0.7.33`에 MIT `--humanize` 터치 모션, 신규 실행 가능 Kit 4종, CJK 및 인도 숫자 검증, Rust CLI 루프백 보안 수정, iOS 및 Android 드라이버 개선, 커뮤니티 앱 스킬이 포함되었습니다.**
+
+- **MIT `--humanize` 및 신규 실행 가능 Kit 4종.** `v0.7.29`에서 선택형 MIT `--humanize` 자연스러운 터치 모션과 보호된 `swipe_catch`를 추가하고, 4종의 신규 MIT 실행 가능 모바일 자동화 Kit(`kits/ai-search-visibility`, `kits/ebay-cross-border-listings`, `kits/instagram-trial-reels`, `kits/whatsapp-business-crm`)을 추가해 전체 카탈로그를 10종으로 확장했습니다.
+- **스크래핑 숫자 파싱 및 `RowReading` 경계 유지.** 검증된 JSON 스크래핑의 `ShownNumbers`가 중국어 및 일본어 `万`, `億` 단위(기여: [@jzx-bit](https://github.com/jzx-bit))와 인도 `lakh`, `crore` 단위(기여: [@devazya](https://github.com/devazya))를 인식하도록 확장했으며, `RowReading`에서 숫자와 소수점 경계를 보존하도록 수정했습니다(제보: [@AkhilTrivediX](https://github.com/AkhilTrivediX)).
+- **Rust CLI `0.2.12` 루프백 보안 수정.** 소스 릴리스 `v0.7.33`에서 Rust `lusor-cli`를 `0.2.12`로 올리고(npm `lusor-ai`는 `0.2.11` 유지), 접두사 기반 루프백 호스트 검사를 정확한 `localhost` 및 `IpAddr::is_loopback` 검증으로 교체했습니다. 제보: [@rohitsux](https://github.com/rohitsux).
+- **iOS 및 Android 드라이버 안정성.** iOS WebDriverAgent HTTP 상태 진단을 개선하고 콜드 런치 스크래핑의 불필요한 스크롤을 건너뛰도록 수정했습니다(기여: [@jzx-bit](https://github.com/jzx-bit)). Android 12 이하용 `clearFocused` SDK 가드와 Android 시스템 바 연속성 검사를 수정했습니다(기여: [@rohitsux](https://github.com/rohitsux)). 일반 ADB ASCII 입력 청킹과 클립보드 임계값을 강화하고(제보: [@Anas-Saifi](https://github.com/Anas-Saifi), [@juanjosezap](https://github.com/juanjosezap)), Android 수평 탭 문자 입력을 사전 거부하도록 추가했습니다(제보: [@juanjosezap](https://github.com/juanjosezap)). 래핑된 컨트롤, 버튼과 행, 동일 경계 형제 오버레이의 Android 라벨을 복구했으며(기여: [@r-scheele](https://github.com/r-scheele), [@SakifAzwad](https://github.com/SakifAzwad), 제보: [@tamatar-23](https://github.com/tamatar-23)), 실시간 Android 디스플레이 크기 조회(기여: [@SakifAzwad](https://github.com/SakifAzwad))와 웜 데몬의 명령 간 스냅샷 검증(기여: [@juanjosezap](https://github.com/juanjosezap))을 추가했습니다.
+- **커뮤니티 스킬 및 Spotify 가입 안내.** [@tamatar-23](https://github.com/tamatar-23)님과 [@chetansaini53](https://github.com/chetansaini53)님의 Shop Android 커뮤니티 스킬, [@natasha-tullos](https://github.com/natasha-tullos)님의 Yelp Android 스킬, 그리고 명시적인 Android Spotify 무료 가입 안내를 추가했습니다.
+
+## `phone-cli` `v0.7.2` 및 `v0.7.3`, `blood-phone` `v0.4.0`
+
+- **`phone-cli` `v0.7.2` 및 `v0.7.3`.** npm과 [github.com/lusor-ai/phone-cli](https://github.com/lusor-ai/phone-cli)에 `phone-cli` `v0.7.2`와 `v0.7.3`을 출시해 `phone claim` 및 `phone release` 기기 리스, 비 TTY 및 JSON 실행용 무음 출력, 번들 Android Helper DEX, `--humanize`, `swipe_catch`를 추가했습니다. 다국어 `phone walk` 위험 컨트롤 보호와 `phone map sanitize`/`validate` 전화번호 및 토큰 마스킹(기여: [@SakifAzwad](https://github.com/SakifAzwad)), `spotify:` URI 지원과 `uiautomator dump` 유휴 상태 복구(기여: [@FUNGI432](https://github.com/FUNGI432))를 포함합니다. 또한 Direct Wireless ADB 순환 TLS 1.3 인증서 지원과 `phone doctor android` `~/.android/adbkey` 권한 검사(제보: [@natasha-tullos](https://github.com/natasha-tullos)), Linux USB 복구와 `phone daemon status` 종료 코드 수정(제보: [@tamatar-23](https://github.com/tamatar-23)), Direct ADB 텍스트, Binder, Helper DEX 타임아웃 수정(제보: [@juanjosezap](https://github.com/juanjosezap))을 반영했습니다.
+- **`blood-phone` `v0.4.0`.** npm과 [github.com/lusor-ai/blood-phone](https://github.com/lusor-ai/blood-phone)에 `blood-phone` `v0.4.0`을 출시해 동반 헬퍼를 `phone-cli` `v0.7.3`으로 고정하고, `Lakr233/vphone-cli` `3.6.0` 호환성, 실행 가능한 `uiautomator` 유휴 상태 오류 안내, Android 입력 및 라벨 복구 수정을 반영했습니다.
+
+## Lusor Cloud 실행 안정성
+
+- 모바일 에이전트 실행 중 스트림 정지 시 더 빠른 페일오버, 클릭할 수 없는 화면 헤더의 의도치 않은 탭 방지, 보기 전용 리플레이 스트림의 깔끔한 정리, 중단된 휴대폰 취소 검사를 강화했습니다.
+</Update>
+
 <Update label="2026년 12월 29일" description="12월 29일" tags={["CLI", "iOS", "Android", "Pi", "Skills", "Community"]} rss={{ title: "2026년 12월 29일", description: "lusor-ai 0.2.11과 오픈소스 Lusor v0.7.17~v0.7.25에 고속 iOS 텍스트 입력, 호스트 측 앱 스킬 사전 로드, iOS WebDriverAgent URL 열기, 펼친 듀얼 디스플레이 iPhone 지원, Android 팝업 캡처 및 권한 프롬프트 입력 보호, 한국어 및 CJK 스크래핑 수정, 검증된 Google Maps Android 가이드, @lusor/pi-phone-use 0.5.3, phone-cli v0.7.1이 포함되었습니다.", date: "2026-12-29" }}>
 ## `lusor-ai` `0.2.11` 및 오픈소스 Lusor `v0.7.17`~`v0.7.25`
 
 **npm의 `lusor-ai` `0.2.11`과 `lusor-ai/lusor` `v0.7.17`~`v0.7.25`에 고속 로컬 iOS 입력, iOS WebDriverAgent 및 듀얼 디스플레이 수정, Android 팝업 캡처, 안전한 비타겟 입력 보호, 한국어 및 CJK 스크래핑 개선이 포함되었습니다.**
 
-- **고속 iOS 입력, 앱 스킬 사전 로드, `phone_goto`.** 로컬 iOS 실행은 이제 일반 텍스트를 기본적으로 초당 700자로 입력합니다. `LUSOR_IOS_TYPING_SPEED`에 최대 2000까지의 양의 정수를 지정해 속도를 조절할 수 있으며, `0`, `false`, `off`를 설정하면 WebDriverAgent 기본값인 초당 60자로 복원됩니다. 시크릿 입력은 기존 기본 속도를 유지합니다. 첫 화면 읽기가 성공하면 설치된 일치 `SKILL.md`를 초기 화면에 사전 로드하고, `phone_goto` 폴링을 조기 종료하며 제한된 스크롤과 후보 행 오류를 제공합니다. 코드 모드 스크립트에서 `phone.wait`와 `phone.press`의 객체 인수도 지원합니다. 기여: [@leonhelfinger](https://github.com/leonhelfinger).
-- **iOS WebDriverAgent URL 열기, 유휴 대기, 듀얼 디스플레이 iPhone 수정.** `apps/ios-wda`에 직접 `http` 및 `https` 링크를 여는 `POST /inputs/open_url`을 추가하고, 동일한 실행 가능 iOS 접근성 노드를 중복 제거했으며, Xcode 빌드에서 `rustup` 타겟 설치를 직렬화하고 1초 미만 유휴 대기 시간 초과 검사를 정밀화했습니다. 기여: [@rohitsux](https://github.com/rohitsux). 펼친 듀얼 디스플레이 iPhone을 위한 활성 디스플레이 스크린샷, 화면 방향, 터치 라우팅을 추가했습니다. 제보: [@vladimirstibr](https://github.com/vladimirstibr). 활성화된 키보드 위로 아래 스크롤을 제한하는 iOS 키보드 스크롤 클램핑을 추가했습니다. 기여: [@Adrian93Box](https://github.com/Adrian93Box). 분할 iOS 입력 재시도 시 이미 입력된 청크가 중복되지 않도록 보호했습니다. 기여: [@justhamzashahid](https://github.com/justhamzashahid).
-- **Android 팝업, 입력 안전성, CJK 스크래핑.** 로컬 Android 드라이버가 `uiautomator dump --windows`를 사용해 열린 드롭다운과 팝업 메뉴를 캡처합니다. 기여: [@jzx-bit](https://github.com/jzx-bit), [@juanjosezap](https://github.com/juanjosezap), 제보: [@Sohaibasif8532](https://github.com/Sohaibasif8532). 시스템 권한 프롬프트가 전면에 있을 때 대상을 지정하지 않은 Android `type` 및 `fill` 호출을 차단합니다. 제보: [@juanjosezap](https://github.com/juanjosezap). OEM Android 기기에서 차단된 입력 주입을 진단하는 선택형 `lusor doctor --check-input`을 추가했습니다. 기여: [@jzx-bit](https://github.com/jzx-bit), 제보: [@juanjosezap](https://github.com/juanjosezap). 대상을 지정한 Android `fill(..., clear: false)`가 기존 필드 텍스트를 덮어쓰지 않고 이어 붙이도록 수정했습니다. 기여: [@justhamzashahid](https://github.com/justhamzashahid). 스크래핑 마크다운에서 1~2자 한국어, 중국어, 일본어 라벨을 유지하고 검증된 JSON 스크래핑에 한국어 숫자 단위 `천`, `만`, `천만`, `억`, `천억` 파싱을 추가했습니다. 기여: [@dudco](https://github.com/dudco).
+- **고속 iOS 입력, 앱 스킬 사전 로드, `phone_goto`.** 로컬 iOS 실행은 이제 호환되는 WebDriverAgent 러너에서 일반 텍스트를 기본적으로 초당 700자로 입력하며, 이전 러너는 이 설정을 무시합니다. `LUSOR_IOS_TYPING_SPEED`에 최대 2000까지의 양의 정수를 지정해 속도를 조절할 수 있으며, `0`, `false`, `off`를 설정하면 WebDriverAgent 기본값인 초당 60자로 복원됩니다. 시크릿 입력은 기존 기본 속도를 유지합니다. 첫 화면 읽기가 성공하면 설치된 일치 `SKILL.md`를 초기 화면에 사전 로드하고, `phone_goto` 폴링을 조기 종료하며 제한된 스크롤과 후보 행 오류를 제공합니다. 코드 모드 스크립트에서 `phone.wait`와 `phone.press`의 객체 인수도 지원합니다. 기여: [@leonhelfinger](https://github.com/leonhelfinger).
+- **iOS WebDriverAgent URL 열기, 유휴 대기, 듀얼 디스플레이 iPhone 수정.** `apps/ios-wda`에 직접 `http` 및 `https` 링크를 여는 `POST /inputs/open_url`을 추가하고, 동일한 실행 가능 iOS 접근성 노드를 중복 제거했으며, Xcode 빌드에서 `rustup` 타겟 설치를 직렬화하고 1초 미만 유휴 대기 시간 초과 검사를 정밀화했습니다. 기여: [@rohitsux](https://github.com/rohitsux). 펼친 듀얼 디스플레이 iPhone을 위한 활성 디스플레이 스크린샷, 화면 방향, 터치 라우팅을 추가했습니다. 제보: [@vladimirstibr](https://github.com/vladimirstibr). `v0.7.16`에서 먼저 출시된 iOS 키보드 스크롤 클램핑으로 활성화된 키보드 위로 아래 스크롤을 제한합니다. 기여: [@Adrian93Box](https://github.com/Adrian93Box). 분할 iOS 입력 재시도 시 이미 입력된 청크가 중복되지 않도록 보호했습니다. 기여: [@justhamzashahid](https://github.com/justhamzashahid).
+- **Android 팝업, 입력 안전성, CJK 스크래핑.** 로컬 Android 드라이버가 `uiautomator dump --windows`를 사용해 열린 드롭다운과 팝업 메뉴를 캡처합니다. 기여: [@jzx-bit](https://github.com/jzx-bit), [@juanjosezap](https://github.com/juanjosezap), 제보: [@Sohaibasif8532](https://github.com/Sohaibasif8532). 시스템 권한 프롬프트가 전면에 있을 때 대상을 지정하지 않은 Android `type` 및 `fill` 호출을 차단합니다. 제보: [@juanjosezap](https://github.com/juanjosezap). OEM Android 기기에서 차단된 입력 주입을 진단하는 선택형 `lusor doctor --check-input`을 추가했습니다. 기여: [@jzx-bit](https://github.com/jzx-bit), 제보: [@juanjosezap](https://github.com/juanjosezap). Android 13 이상에서 대상을 지정한 Android `fill(..., clear: false)`가 기존 필드 텍스트를 덮어쓰지 않고 이어 붙이도록 수정했으며, 이전 Android 빌드에서는 이어 붙이지 않고 안전하게 거부합니다. 기여: [@justhamzashahid](https://github.com/justhamzashahid). 스크래핑 마크다운에서 1~2자 한국어, 중국어, 일본어 라벨을 유지하고 검증된 JSON 스크래핑에 한국어 숫자 단위 `천`, `만`, `천만`, `억`, `천억` 파싱을 추가했습니다. 기여: [@dudco](https://github.com/dudco).
 
 ## `@lusor/pi-phone-use` `0.5.3`
 
@@ -47,7 +90,7 @@ rss: true
 **신규 Cloud iPhone 구매 요금은 월간 결제 시 월 $80, 연간 결제 시 연 $780로 월 $65 수준이며 18.75% 할인됩니다.** [Personal vs Cloud](/ko/phones/personal-vs-cloud)를 참고하세요.
 
 - 이전에 구매한 Cloud iPhone은 갱신 시 기존 요율이 유지되며, 최초 Cloud iPhone 활성화 시 제공되는 만료 없는 10,000 크레딧 일회성 보너스도 변동 없습니다.
-- 결제 요약에서 $5 크레딧 팩과 Hobby 플랜 제공량을 더 명확하게 설명합니다. MCP 호출 중 크레딧이 부족할 때 자격이 있는 Free 계정에는 $5 충전 및 Hobby 플랜 옵션이 표시되며, MCP 연결 방식에 따라 바로 결제 링크 또는 요금제 페이지 링크를 제공합니다.
+- 결제 요약에서 $5 크레딧 팩과 Hobby 플랜 제공량을 더 명확하게 설명합니다. MCP 호출 중 크레딧이 부족할 때 자격이 있는 Free 계정에는 $5 충전 및 Hobby 플랜 옵션이 표시됩니다. OAuth MCP 연결에는 정보성 요금제 페이지만 표시되며, API 키 MCP 연결에서는 미리 선택된 크레딧 팩 검토 화면을 열 수 있습니다.
 </Update>
 
 <Update label="2026년 12월 26일" description="12월 26일" tags={["Integrations", "CLI", "MCP", "API", "Cloud Phones"]} rss={{ title: "2026년 12월 26일", description: "phone-cli v0.4.0이 19개 플랫 CLI 명령, tools/list 15개 MCP 도구(phone_cdp 별칭 포함 16개 허용 이름), 4개 내장 스킬 파일, phone read, phone browser, phone map, phone walk, phone live, phone record, phone watch와 함께 출시되었으며, Callstack agent-device용 @lusor/agent-device 0.1.0도 npm에 출시되었습니다.", date: "2026-12-26" }}>

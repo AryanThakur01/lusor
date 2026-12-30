@@ -53,6 +53,9 @@ echo "Running HumanizedMotionTest..."
 echo "Running LocalDaemonTest..."
 "$JAVA_BIN" -cp "$WORK/test-classes:$WORK/classes:$ANDROID_JAR" com.lusor.agent.LocalDaemonTest
 
+echo "Running UiCaptureScreenSizeTest..."
+"$JAVA_BIN" -cp "$WORK/test-classes:$WORK/classes:$ANDROID_JAR" com.lusor.agent.UiCaptureScreenSizeTest
+
 echo "Running LocalMain --serve --stdio subprocess smoke..."
 python3 - "$JAVA_BIN" "$WORK/classes:$ANDROID_JAR" <<'PY'
 import json

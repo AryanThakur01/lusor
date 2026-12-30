@@ -1209,6 +1209,52 @@ pub const fn android_keycode_for_press_key(key: PressKey) -> u32 {
     }
 }
 
+/// Maps an Android media `KeyEvent` keycode to its `cmd media_session dispatch` argument.
+#[must_use]
+pub const fn android_media_session_dispatch_cmd(keycode: u32) -> Option<&'static str> {
+    match keycode {
+        KEYCODE_MEDIA_PLAY_PAUSE => Some("play-pause"),
+        KEYCODE_MEDIA_PLAY => Some("play"),
+        KEYCODE_MEDIA_PAUSE => Some("pause"),
+        KEYCODE_MEDIA_NEXT => Some("next"),
+        KEYCODE_MEDIA_PREVIOUS => Some("previous"),
+        KEYCODE_MEDIA_REWIND => Some("rewind"),
+        KEYCODE_MEDIA_FAST_FORWARD => Some("fast-forward"),
+        _ => None,
+    }
+}
+
+/// Maps a canonical [`PressKey`] to its `cmd media_session dispatch` argument when it is a media key.
+#[must_use]
+pub const fn android_media_session_dispatch_cmd_for_press_key(
+    key: PressKey,
+) -> Option<&'static str> {
+    android_media_session_dispatch_cmd(android_keycode_for_press_key(key))
+}
+
+/// Returns `true` when `cmd media_session dispatch` stdout/stderr indicates a Binder,
+/// service, or shell error (even if the command exited with status 0).
+#[must_use]
+pub fn media_session_dispatch_failed(stdout: &str, stderr: &str) -> bool {
+    let failed = |text: &str| {
+        if has_android_shell_error(text) {
+            return true;
+        }
+        let lower = text.to_ascii_lowercase();
+        lower.contains("failure calling service")
+            || lower.contains("can't find service")
+            || lower.contains("cannot find service")
+            || lower.contains("unknown command")
+            || lower.contains("no shell command implementation")
+            || lower.contains("usage:")
+            || lower.contains("not found")
+            || text
+                .split(|c: char| !c.is_ascii_alphanumeric())
+                .any(|word| word.ends_with("Exception") || word.eq_ignore_ascii_case("error"))
+    };
+    failed(stdout) || failed(stderr)
+}
+
 fn parse_android_sdk_level(stdout: &str) -> Option<u32> {
     let trimmed = stdout.trim();
     if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
@@ -1420,12 +1466,19 @@ fn first_diagnostic_line(stdout: &str, stderr: &str, code: Option<i32>) -> Strin
             };
             format!("{first} {reason}{hint}")
         }
+        _ if first.contains(IDLE_TIMEOUT) => format!(
+            "{first} The screen keeps moving, for example while music or video plays. Pause it, or use a screenshot."
+        ),
         _ => first.to_string(),
     }
 }
 
+/// What `uiautomator dump` prints, with exit code 0, when the screen never stops changing.
+const IDLE_TIMEOUT: &str = "could not get idle state";
+
 fn has_android_shell_error(output: &str) -> bool {
     output.contains("monkey aborted")
+        || output.contains(IDLE_TIMEOUT)
         || output
             .split(|c: char| !c.is_ascii_alphanumeric())
             .any(|word| word == "Exception" || word == "Error")
@@ -2004,12 +2057,32 @@ impl AdbClient {
         Ok(true)
     }
 
-    /// Dispatches one Android `KeyEvent` code via `adb shell input keyevent`.
+    fn try_media_session_dispatch(&self, cmd: &str) -> Result<bool, AdbError> {
+        let out = self.run_raw(
+            &["shell", "cmd", "media_session", "dispatch", cmd],
+            "shell cmd media_session dispatch",
+        )?;
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        Ok(out.status.success() && !media_session_dispatch_failed(&stdout, &stderr))
+    }
+
+    /// Dispatches one Android `KeyEvent` code.
+    ///
+    /// For media transport keycodes, tries `adb shell cmd media_session dispatch <cmd>`
+    /// first so active media sessions receive the event even when foreground players
+    /// ignore raw hardware keyevents, falling back to `adb shell input keyevent <keycode>`
+    /// if the service call fails or is unavailable.
     ///
     /// # Errors
     ///
     /// Returns an error if `adb` fails.
     pub fn keyevent(&self, keycode: u32) -> Result<(), AdbError> {
+        if let Some(cmd) = android_media_session_dispatch_cmd(keycode) {
+            if self.try_media_session_dispatch(cmd)? {
+                return Ok(());
+            }
+        }
         let ks = keycode.to_string();
         self.run_shell_checked(&["input", "keyevent", &ks], "shell input keyevent")?;
         Ok(())
@@ -3037,6 +3110,9 @@ adb-R5CX123._adb-tls-connect._tcp device product:b0q model:Pixel_9 transport_id:
     fn diagnostic_keeps_one_line_for_other_failures() {
         let header = "Exception occurred while executing 'text':";
         assert_eq!(first_diagnostic_line("", header, Some(255)), header);
+        let idle = "ERROR: could not get idle state.";
+        assert!(has_android_shell_error(idle));
+        assert!(first_diagnostic_line(idle, "", Some(0)).starts_with(&format!("{idle} The screen")));
         assert_eq!(
             first_diagnostic_line("", "adb: device offline\nsecond line\n", Some(1)),
             "adb: device offline"
@@ -4919,5 +4995,224 @@ exit 0"#,
             .expect("exit 42 falls back to input swipe"));
         let fallback_logged = std::fs::read_to_string(&fallback_log).expect("read fallback log");
         assert!(fallback_logged.contains("-s emu-1 shell input swipe 100 800 100 200 200"));
+    }
+
+    #[test]
+    fn media_session_dispatch_maps_all_seven_media_keys_and_ignores_non_media() {
+        let cases = [
+            ("play_pause", PressKey::MediaPlayPause, 85, "play-pause"),
+            ("media_play", PressKey::MediaPlay, 126, "play"),
+            ("media_pause", PressKey::MediaPause, 127, "pause"),
+            ("media_next", PressKey::MediaNext, 87, "next"),
+            ("media_prev", PressKey::MediaPrevious, 88, "previous"),
+            ("rewind", PressKey::MediaRewind, 89, "rewind"),
+            (
+                "fast_forward",
+                PressKey::MediaFastForward,
+                90,
+                "fast-forward",
+            ),
+        ];
+        for (name, press_key, expected_code, expected_cmd) in cases {
+            assert_eq!(android_keycode_for_name(name), Some(expected_code));
+            assert_eq!(android_keycode_for_press_key(press_key), expected_code);
+            assert_eq!(
+                android_media_session_dispatch_cmd(expected_code),
+                Some(expected_cmd)
+            );
+            assert_eq!(
+                android_media_session_dispatch_cmd_for_press_key(press_key),
+                Some(expected_cmd)
+            );
+        }
+
+        for non_media_code in [
+            KEYCODE_HOME,
+            KEYCODE_BACK,
+            KEYCODE_ENTER,
+            KEYCODE_DEL,
+            KEYCODE_TAB,
+            KEYCODE_ESCAPE,
+            KEYCODE_VOLUME_UP,
+            KEYCODE_POWER,
+        ] {
+            assert_eq!(android_media_session_dispatch_cmd(non_media_code), None);
+        }
+        for non_media_key in [
+            PressKey::Enter,
+            PressKey::Backspace,
+            PressKey::Tab,
+            PressKey::Escape,
+            PressKey::ArrowUp,
+            PressKey::Menu,
+        ] {
+            assert_eq!(
+                android_media_session_dispatch_cmd_for_press_key(non_media_key),
+                None
+            );
+        }
+
+        assert!(!media_session_dispatch_failed("", ""));
+        assert!(!media_session_dispatch_failed(
+            "Dispatching media key KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PAUSE }\n",
+            "",
+        ));
+        for err_text in [
+            "cmd: Failure calling service media_session: Broken pipe (-32)\n",
+            "cmd: Can't find service: media_session\n",
+            "Unknown command: dispatch\n",
+            "No shell command implementation.\n",
+            "Error: unknown key\n",
+            "java.lang.SecurityException: denied\n",
+            "Exception occurred while executing 'dispatch':\n",
+            "usage: media_session [subcommand]\n",
+            "/system/bin/sh: cmd: not found\n",
+        ] {
+            assert!(
+                media_session_dispatch_failed(err_text, ""),
+                "stdout error must be detected: {err_text:?}"
+            );
+            assert!(
+                media_session_dispatch_failed("", err_text),
+                "stderr error must be detected: {err_text:?}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn media_keyevent_prefers_cmd_media_session_dispatch_without_input_keyevent() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("media-ok.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!(
+                r#"printf '%s\n' "$*" >> "{}"
+printf 'Dispatching media key KeyEvent {{ action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PAUSE }}\n'
+exit 0"#,
+                log.display()
+            ),
+        );
+        let client = AdbClient::new("emu-1").with_adb_path(stub.display().to_string());
+
+        let expected = [
+            (KEYCODE_MEDIA_PLAY_PAUSE, "play-pause"),
+            (KEYCODE_MEDIA_PLAY, "play"),
+            (KEYCODE_MEDIA_PAUSE, "pause"),
+            (KEYCODE_MEDIA_NEXT, "next"),
+            (KEYCODE_MEDIA_PREVIOUS, "previous"),
+            (KEYCODE_MEDIA_REWIND, "rewind"),
+            (KEYCODE_MEDIA_FAST_FORWARD, "fast-forward"),
+        ];
+        for (code, _) in expected {
+            client
+                .keyevent(code)
+                .expect("media_session dispatch succeeds");
+        }
+
+        let logged = std::fs::read_to_string(&log).expect("read media log");
+        let lines: Vec<&str> = logged.lines().collect();
+        assert_eq!(lines.len(), expected.len(), "logged calls: {logged}");
+        for ((_, cmd), line) in expected.iter().zip(lines.iter()) {
+            assert_eq!(
+                *line,
+                format!("-s emu-1 shell cmd media_session dispatch {cmd}")
+            );
+        }
+        assert!(
+            !logged.contains("input keyevent"),
+            "must not call input keyevent when media_session dispatch succeeds: {logged}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn media_keyevent_falls_back_to_input_keyevent_on_service_or_shell_errors() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let failure_cases = [
+            (
+                "failure-calling-service",
+                "printf 'cmd: Failure calling service media_session: Broken pipe (-32)\\n'; exit 0",
+            ),
+            (
+                "cant-find-service",
+                "printf 'cmd: Can'\"'\"'t find service: media_session\\n' >&2; exit 0",
+            ),
+            (
+                "unknown-command",
+                "printf 'Unknown command: dispatch\\n'; exit 0",
+            ),
+            (
+                "no-shell-command",
+                "printf 'No shell command implementation.\\n'; exit 0",
+            ),
+            ("error-word", "printf 'Error: unknown key\\n'; exit 0"),
+            (
+                "security-exception",
+                "printf 'java.lang.SecurityException: denied\\n' >&2; exit 0",
+            ),
+            ("nonzero-silent", "exit 1"),
+        ];
+
+        for (name, fail_snippet) in failure_cases {
+            let dir = tmp.path().join(name);
+            std::fs::create_dir_all(&dir).expect("create case dir");
+            let log = dir.join("calls.log");
+            let stub = write_stub_adb(
+                &dir,
+                &format!(
+                    r#"printf '%s\n' "$*" >> "{}"
+if [ "$4" = "cmd" ] && [ "$5" = "media_session" ]; then
+  {fail_snippet}
+fi
+exit 0"#,
+                    log.display()
+                ),
+            );
+            let client = AdbClient::new("emu-1").with_adb_path(stub.display().to_string());
+            client
+                .keyevent(KEYCODE_MEDIA_PAUSE)
+                .expect("fallback to input keyevent succeeds");
+
+            let logged = std::fs::read_to_string(&log).expect("read fallback log");
+            let lines: Vec<&str> = logged.lines().collect();
+            assert_eq!(
+                lines,
+                vec![
+                    "-s emu-1 shell cmd media_session dispatch pause",
+                    "-s emu-1 shell input keyevent 127",
+                ],
+                "case {name}: {logged}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn non_media_keyevent_goes_straight_to_input_keyevent() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("non-media.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!("printf '%s\\n' \"$*\" >> \"{}\"\nexit 0", log.display()),
+        );
+        let client = AdbClient::new("emu-1").with_adb_path(stub.display().to_string());
+
+        for code in [KEYCODE_HOME, KEYCODE_BACK, KEYCODE_ENTER, KEYCODE_VOLUME_UP] {
+            client.keyevent(code).expect("non-media keyevent succeeds");
+        }
+
+        let logged = std::fs::read_to_string(&log).expect("read non-media log");
+        let lines: Vec<&str> = logged.lines().collect();
+        assert_eq!(
+            lines,
+            vec![
+                "-s emu-1 shell input keyevent 3",
+                "-s emu-1 shell input keyevent 4",
+                "-s emu-1 shell input keyevent 66",
+                "-s emu-1 shell input keyevent 24",
+            ]
+        );
+        assert!(!logged.contains("media_session"), "{logged}");
     }
 }

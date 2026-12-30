@@ -274,7 +274,18 @@ impl WdaClient {
     ///
     /// Returns [`WdaError`] if the request fails or omits `a11y_tree`.
     pub fn state(&self) -> Result<WdaStateResponse, WdaError> {
-        let resp = self.post_json("/state", &json!({}))?;
+        let resp = self
+            .post_json("/state", &json!({}))
+            .map_err(|err| match err {
+                WdaError::HttpStatus {
+                    status: 404,
+                    detail,
+                } => WdaError::HttpStatus {
+                    status: 404,
+                    detail: format_lusor_wda_404_hint("/state", &detail),
+                },
+                other => other,
+            })?;
         let a11y_tree = resp
             .get("a11y_tree")
             .and_then(Value::as_str)
@@ -452,6 +463,16 @@ impl WdaClient {
     /// Returns [`WdaError`] on transport or HTTP error.
     pub fn launch_app(&self, bundle_id: &str) -> Result<Value, WdaError> {
         self.post_json("/inputs/launch", &json!({ "bundle_identifier": bundle_id }))
+            .map_err(|err| match err {
+                WdaError::HttpStatus {
+                    status: 404,
+                    detail,
+                } => WdaError::HttpStatus {
+                    status: 404,
+                    detail: format_lusor_wda_404_hint("/inputs/launch", &detail),
+                },
+                other => other,
+            })
     }
 
     /// Terminates an iOS app by bundle identifier via `POST /inputs/kill`.
@@ -556,6 +577,18 @@ impl WdaClient {
             ))
         })?;
         self.post_json("/inputs/key", &json!({ "key": normalized }))
+    }
+}
+
+fn format_lusor_wda_404_hint(path: &str, detail: &str) -> String {
+    let hint = format!(
+        "POST {path} returned HTTP 404. --wda-url requires Lusor's apps/ios-wda runner (which exposes /state and /inputs/launch), not stock Appium WebDriverAgent. Start Lusor's runner with `phone wda start` (or `phone wda start --simulator`), or build it from https://github.com/lusor-ai/lusor/tree/main/apps/ios-wda"
+    );
+    let trimmed = detail.trim();
+    if trimmed.is_empty() {
+        hint
+    } else {
+        format!("{trimmed} ({hint})")
     }
 }
 
@@ -1071,6 +1104,74 @@ mod tests {
 
         let key_err = client.press_key("Tab").expect_err("Tab unsupported on iOS");
         assert!(matches!(key_err, WdaError::InvalidInput(_)));
+    }
+
+    #[test]
+    fn hints_lusor_ios_wda_runner_on_state_and_launch_404() {
+        let server = MockServer::start(vec![
+            (
+                404,
+                json!({
+                    "value": {
+                        "error": "unknown command",
+                        "message": "Unhandled endpoint: /state -- http://127.0.0.1:8100/"
+                    }
+                })
+                .to_string(),
+            ),
+            (404, String::new()),
+            (
+                404,
+                json!({
+                    "value": {
+                        "error": "unknown command",
+                        "message": "Unhandled endpoint: /inputs/launch -- http://127.0.0.1:8100/"
+                    }
+                })
+                .to_string(),
+            ),
+        ]);
+        let client = WdaClient::new(&server.url).expect("create client");
+
+        let state_err = client.state().expect_err("404 on /state must fail");
+        assert!(matches!(
+            state_err,
+            WdaError::HttpStatus { status: 404, .. }
+        ));
+        let state_msg = state_err.to_string();
+        assert!(state_msg.contains("Unhandled endpoint: /state"));
+        assert!(state_msg.contains("apps/ios-wda"));
+        assert!(state_msg.contains("stock Appium WebDriverAgent"));
+        assert!(state_msg.contains("/state"));
+        assert!(state_msg.contains("/inputs/launch"));
+        assert!(state_msg.contains("phone wda start"));
+
+        let empty_err = client.state().expect_err("empty 404 on /state must fail");
+        assert!(matches!(
+            empty_err,
+            WdaError::HttpStatus { status: 404, .. }
+        ));
+        let empty_msg = empty_err.to_string();
+        assert!(empty_msg.contains("apps/ios-wda"));
+        assert!(!empty_msg.contains(" ()"));
+
+        let launch_err = client
+            .launch_app("com.apple.Preferences")
+            .expect_err("404 on /inputs/launch must fail");
+        assert!(matches!(
+            launch_err,
+            WdaError::HttpStatus { status: 404, .. }
+        ));
+        let launch_msg = launch_err.to_string();
+        assert!(launch_msg.contains("Unhandled endpoint: /inputs/launch"));
+        assert!(launch_msg.contains("apps/ios-wda"));
+        assert!(launch_msg.contains("stock Appium WebDriverAgent"));
+
+        let recorded = server.finish();
+        assert_eq!(recorded.len(), 3);
+        assert_eq!(recorded[0].path, "/state");
+        assert_eq!(recorded[1].path, "/state");
+        assert_eq!(recorded[2].path, "/inputs/launch");
     }
 
     #[test]
