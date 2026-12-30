@@ -77,6 +77,10 @@ pub struct InteractElement {
     /// Focused state when reported (for example Android `focused="true"` or iOS focus trait).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub focused: Option<bool>,
+    /// Clickable state when reported (for example Android `clickable="true"`).
+    /// Skipped during serialization so the public element JSON schema stays unchanged.
+    #[serde(skip)]
+    pub clickable: bool,
 }
 
 impl InteractElement {
@@ -98,6 +102,7 @@ impl InteractElement {
             selected: node.flags.selected,
             disabled: (!node.flags.enabled).then_some(true),
             focused: node.flags.focused.then_some(true),
+            clickable: node.flags.clickable,
         }
     }
 
@@ -407,9 +412,9 @@ pub enum FillDispatch {
 pub struct HumanizedTapDispatch {
     /// Resolved target updated to the effective jittered tap point.
     pub resolved: ResolvedTarget,
-    /// Planned contact hold duration in milliseconds (`45..=110`).
-    pub hold_ms: u32,
-    /// Whether the underlying driver applied the planned contact hold duration.
+    /// Effective contact hold duration in milliseconds when known, or `None` when chosen on-device.
+    pub hold_ms: Option<u32>,
+    /// Whether the underlying driver applied a contact hold duration.
     pub hold_applied: bool,
 }
 
@@ -446,7 +451,7 @@ pub fn host_swipe_catch_hazard(
             .unwrap_or(&lower)
             .strip_prefix("xcuielementtype")
             .unwrap_or_else(|| lower.rsplit('.').next().unwrap_or(&lower));
-        if el.checked.is_some()
+        if el.checked == Some(true)
             || matches!(
                 short,
                 "switch"
@@ -463,10 +468,11 @@ pub fn host_swipe_catch_hazard(
             saw_overlay = true;
             continue;
         }
-        let is_android_static_text = lower == "android.widget.textview";
-        if el.is_slider()
+        let is_android_static_text = lower == "android.widget.textview" && !el.clickable;
+        if el.clickable
+            || el.is_slider()
             || el.is_picker_wheel()
-            || el.selected.is_some()
+            || el.selected == Some(true)
             || el.focused == Some(true)
             || (!is_android_static_text
                 && (short.contains("button")
@@ -526,7 +532,17 @@ where
     H: FnOnce(Point, u32) -> Result<(), String>,
 {
     let skip_reason = match read_result {
-        Ok(screen_now) => host_swipe_catch_hazard(plan.catch_point, &screen_now.elements),
+        Ok(screen_now) => {
+            let has_usable_elements = screen_now
+                .elements
+                .iter()
+                .any(|el| el.frame[2] > 0 && el.frame[3] > 0);
+            if has_usable_elements {
+                host_swipe_catch_hazard(plan.catch_point, &screen_now.elements)
+            } else {
+                Some("end_not_readable")
+            }
+        }
         Err(_) => Some("end_not_readable"),
     };
     if let Some(reason) = skip_reason {
@@ -629,7 +645,7 @@ pub trait InteractBackend {
         let hold_applied = self.tap_with_hold(plan.point, plan.hold_ms)?;
         Ok(HumanizedTapOutcome {
             point: plan.point,
-            hold_ms: plan.hold_ms,
+            hold_ms: Some(plan.hold_ms),
             hold_applied,
         })
     }
@@ -1881,6 +1897,7 @@ mod tests {
             selected: None,
             disabled: None,
             focused: None,
+            clickable: false,
         }
     }
 

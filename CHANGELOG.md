@@ -4,6 +4,13 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.31 (2026-12-30)
+
+### Fixed
+
+- **Plain-ADB ASCII typing reliability (`packages/local`, `crates/lusor-drivers`).** Lowered the clipboard-paste threshold to 12 characters in `AdbDriver` (`packages/local/src/drivers/adb.ts`) and 16 characters in `AdbClient::text` (`crates/lusor-drivers/src/adb.rs`), and split fallback `adb shell input text` calls into 12-character chunks (with 50 ms pacing in Rust drivers) so medium and long ASCII strings do not drop characters on Android. Reported by [@Anas-Saifi](https://github.com/Anas-Saifi) in [lusor-ai/phone-cli#28](https://github.com/lusor-ai/phone-cli/issues/28).
+- **Guarded `swipe_catch` hazard detection and tap hold reporting (`crates/lusor-drivers`, `crates/lusor-cli`).** Marked clickable Android `TextView` elements at the catch point as `end_on_control`, treated empty UI trees as `end_not_readable`, omitted unknown host `holdMs` when Android Helper DEX performs humanized taps, and reported the effective clamped `>= 50 ms` hold duration on iOS.
+
 ## 0.7.30 (2026-12-30)
 
 ### Fixed

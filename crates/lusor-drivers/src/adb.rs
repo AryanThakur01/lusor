@@ -1060,11 +1060,20 @@ fn encode_adb_chunk(chunk: &str) -> String {
     out
 }
 
-/// Most characters typed by one `input text` call.
+/// Maximum characters typed by one `input text` call.
 ///
-/// `input text` stamps every key when it starts, and Android silently drops keys older than about
-/// 10 seconds. A phone may type as few as 10 characters per second, so 50 leaves some margin.
-pub const MAX_INPUT_TEXT_CHARS: usize = 50;
+/// Android's `input text` injects every key in a burst without inter-key delay, which can drop
+/// keystrokes or spaces on live-filtering fields and drops keys older than ~10 seconds. Keeping
+/// each burst to 12 characters leaves margin on slow or re-rendering fields.
+pub const MAX_INPUT_TEXT_CHARS: usize = 12;
+
+/// Minimum ASCII line length that prefers clipboard paste before falling back to chunked
+/// `input text`.
+pub const ASCII_CLIPBOARD_PASTE_MIN_CHARS: usize = 16;
+
+/// Delay between consecutive `input text` chunks so Android's input queue and live-filtering
+/// text fields can drain each burst before the next starts.
+const INPUT_TEXT_CHUNK_PACING: Duration = Duration::from_millis(50);
 
 /// Encodes one ASCII line into `adb shell input text` argument chunks.
 ///
@@ -1434,23 +1443,32 @@ fn read_bounded_pipe<R: Read>(mut reader: R) -> Vec<u8> {
     buf
 }
 
+// INVARIANT: Unix test spawns take a read lock and stub-script writers take a write lock so no forked child inherits an open writable script fd (Linux ETXTBSY).
+#[cfg(all(test, unix))]
+static STUB_ADB_EXEC_LOCK: std::sync::RwLock<()> = std::sync::RwLock::new(());
+
 fn run_command_with_timeout(
     cmd: &mut Command,
     label: &str,
     timeout: Duration,
 ) -> Result<Output, AdbError> {
-    let mut child = cmd
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|err| {
-            if err.kind() == std::io::ErrorKind::NotFound {
-                AdbError::NotFound
-            } else {
-                AdbError::Io(err)
-            }
-        })?;
+    let mut child = {
+        #[cfg(all(test, unix))]
+        let _spawn_guard = STUB_ADB_EXEC_LOCK
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        cmd.stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+    }
+    .map_err(|err| {
+        if err.kind() == std::io::ErrorKind::NotFound {
+            AdbError::NotFound
+        } else {
+            AdbError::Io(err)
+        }
+    })?;
 
     let stdout_handle = child
         .stdout
@@ -2065,13 +2083,62 @@ impl AdbClient {
         Ok(())
     }
 
+    fn type_ascii_chunks(&self, line: &str) -> Result<(), AdbError> {
+        let chunks = encode_adb_text_args(line);
+        for (idx, chunk) in chunks.iter().enumerate() {
+            if idx > 0 {
+                thread::sleep(INPUT_TEXT_CHUNK_PACING);
+            }
+            let chunk_timeout = self.timeout.saturating_add(Duration::from_millis(
+                (chunk.len() as u64).saturating_mul(50),
+            ));
+            self.run_shell_checked_with_timeout(
+                &["input", "text", chunk],
+                "shell input text",
+                chunk_timeout,
+            )?;
+        }
+        Ok(())
+    }
+
+    fn set_clipboard_text(&self, line: &str) -> Result<(), AdbError> {
+        let quoted = single_quote_sh(line);
+        let output = self.run_raw(
+            &["shell", "cmd", "clipboard", "set-text", &quoted],
+            "shell cmd clipboard set-text",
+        )?;
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        if let Some(reason) = clipboard_unsupported_reason(&stdout, &stderr) {
+            return Err(AdbError::CommandFailed {
+                command: "shell cmd clipboard set-text".to_string(),
+                code: output.status.code(),
+                detail: format!(
+                    "clipboard input is unsupported on this device ({reason}); refusing to paste stale clipboard"
+                ),
+            });
+        }
+        let combined = format!("{stdout}\n{stderr}");
+        if !output.status.success() || has_android_shell_error(&combined) {
+            return Err(AdbError::CommandFailed {
+                command: "shell cmd clipboard set-text".to_string(),
+                code: output.status.code(),
+                detail: first_diagnostic_line(&stdout, &stderr, output.status.code()),
+            });
+        }
+        Ok(())
+    }
+
     /// Types text into the focused Android field.
     ///
-    /// ASCII lines use `input text`; non-ASCII lines (such as Korean Hangul)
-    /// set the clipboard via `cmd clipboard set-text` and paste it with Ctrl+V, falling back to
-    /// `KEYCODE_PASTE` when `input keycombination` is unsupported.
-    /// If `cmd clipboard` is unsupported (including exit-0 `No shell command implementation.`),
-    /// returns an error without pasting stale clipboard contents.
+    /// Short ASCII lines use paced `input text` chunks of at most [`MAX_INPUT_TEXT_CHARS`]
+    /// characters. ASCII lines of at least [`ASCII_CLIPBOARD_PASTE_MIN_CHARS`] characters prefer
+    /// `cmd clipboard set-text` plus paste so long strings do not drop keystrokes on live-filtering
+    /// fields, falling back to paced `input text` chunks when clipboard paste is unsupported or
+    /// fails (except on paste timeout, where the paste may already have landed).
+    /// Non-ASCII lines (such as Korean Hangul) require `cmd clipboard set-text` plus paste and
+    /// return an error without pasting stale clipboard contents when `cmd clipboard` is
+    /// unsupported (including exit-0 `No shell command implementation.`).
     ///
     /// # Errors
     ///
@@ -2089,41 +2156,27 @@ impl AdbClient {
                 continue;
             }
             if line.is_ascii() {
-                for chunk in encode_adb_text_args(line) {
-                    let chunk_timeout = self.timeout.saturating_add(Duration::from_millis(
-                        (chunk.len() as u64).saturating_mul(50),
-                    ));
-                    self.run_shell_checked_with_timeout(
-                        &["input", "text", &chunk],
-                        "shell input text",
-                        chunk_timeout,
-                    )?;
+                if line.len() >= ASCII_CLIPBOARD_PASTE_MIN_CHARS {
+                    match self.set_clipboard_text(line) {
+                        Ok(()) => match self.paste() {
+                            Ok(()) => continue,
+                            Err(
+                                err @ (AdbError::NotFound
+                                | AdbError::Io(_)
+                                | AdbError::TimedOut { .. }),
+                            ) => return Err(err),
+                            Err(_) => {}
+                        },
+                        Err(
+                            err
+                            @ (AdbError::NotFound | AdbError::Io(_) | AdbError::TimedOut { .. }),
+                        ) => return Err(err),
+                        Err(_) => {}
+                    }
                 }
+                self.type_ascii_chunks(line)?;
             } else {
-                let quoted = single_quote_sh(line);
-                let output = self.run_raw(
-                    &["shell", "cmd", "clipboard", "set-text", &quoted],
-                    "shell cmd clipboard set-text",
-                )?;
-                let stdout = String::from_utf8_lossy(&output.stdout);
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                if let Some(reason) = clipboard_unsupported_reason(&stdout, &stderr) {
-                    return Err(AdbError::CommandFailed {
-                        command: "shell cmd clipboard set-text".to_string(),
-                        code: output.status.code(),
-                        detail: format!(
-                            "clipboard input is unsupported on this device ({reason}); refusing to paste stale clipboard"
-                        ),
-                    });
-                }
-                let combined = format!("{stdout}\n{stderr}");
-                if !output.status.success() || has_android_shell_error(&combined) {
-                    return Err(AdbError::CommandFailed {
-                        command: "shell cmd clipboard set-text".to_string(),
-                        code: output.status.code(),
-                        detail: first_diagnostic_line(&stdout, &stderr, output.status.code()),
-                    });
-                }
+                self.set_clipboard_text(line)?;
                 self.paste()?;
             }
         }
@@ -3029,6 +3082,10 @@ esac"#,
         assert_eq!(encode_adb_text_args("hello world"), vec!["hello%sworld"]);
         assert_eq!(encode_adb_text_args("a+b=c"), vec!["a\\+b\\=c"]);
         assert_eq!(encode_adb_text_args("100%safe"), vec!["100\\%", "safe"]);
+        assert_eq!(
+            encode_adb_text_args("Lusor Eval C WithSkill"),
+            vec!["Lusor%sEval%sC", "%sWithSkill"]
+        );
     }
 
     #[test]
@@ -3081,13 +3138,13 @@ esac"#,
     }
 
     #[cfg(unix)]
-    static STUB_ADB_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-
-    #[cfg(unix)]
     fn write_stub_adb(dir: &std::path::Path, script_body: &str) -> std::path::PathBuf {
         use std::os::unix::fs::PermissionsExt;
         let path = dir.join("adb-stub");
         let full = format!("#!/bin/sh\n{script_body}\n");
+        let _guard = STUB_ADB_EXEC_LOCK
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         std::fs::write(&path, full).expect("write stub");
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
         path
@@ -3096,9 +3153,6 @@ esac"#,
     #[cfg(unix)]
     #[test]
     fn refuses_hangul_clipboard_when_cmd_reports_no_shell_command_implementation_without_pasting() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3136,9 +3190,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn paste_uses_keycode_paste_directly_on_android_12_and_caches_sdk_level() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         for api in ["31", "32"] {
             let tmp = tempfile::tempdir().expect("tempdir");
             let log = tmp.path().join("calls.log");
@@ -3182,9 +3233,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn paste_uses_ctrl_v_on_android_13_plus_and_caches_sdk_level() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3223,9 +3271,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn pastes_non_ascii_text_with_ctrl_v() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3248,9 +3293,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn paste_falls_back_to_keycode_paste_without_keycombination() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3276,10 +3318,181 @@ exit 0"#,
 
     #[cfg(unix)]
     #[test]
+    fn long_ascii_text_prefers_clipboard_paste_and_skips_input_text() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("calls.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!(
+                r#"printf '%s\n' "$*" >> "{}"
+if [ "$4" = "getprop" ] && [ "$5" = "ro.build.version.sdk" ]; then
+  printf '35\n'
+fi
+exit 0"#,
+                log.display()
+            ),
+        );
+
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        client
+            .text("Lusor Eval C WithSkill")
+            .expect("long ASCII text should paste via clipboard");
+
+        let calls = std::fs::read_to_string(&log).expect("read log");
+        assert!(
+            calls.contains("cmd clipboard set-text 'Lusor Eval C WithSkill'"),
+            "{calls}"
+        );
+        assert!(calls.contains("input keycombination 113 50"), "{calls}");
+        assert!(
+            !calls.contains("input text"),
+            "must not duplicate via input text when clipboard paste succeeds: {calls}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn long_ascii_text_falls_back_to_paced_chunks_when_clipboard_unsupported() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("calls.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!(
+                r#"printf '%s\n' "$*" >> "{}"
+if [ "$4" = "cmd" ] && [ "$5" = "clipboard" ]; then
+  printf 'No shell command implementation.\n'
+  exit 0
+fi
+exit 0"#,
+                log.display()
+            ),
+        );
+
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        client
+            .text("Lusor Eval C WithSkill")
+            .expect("long ASCII text should fall back to chunked input text");
+
+        let calls = std::fs::read_to_string(&log).expect("read log");
+        assert!(calls.contains("cmd clipboard set-text"), "{calls}");
+        assert!(
+            !calls.contains("keycombination") && !calls.contains("keyevent 279"),
+            "must never paste stale clipboard when set-text is unsupported: {calls}"
+        );
+        let input_lines: Vec<&str> = calls
+            .lines()
+            .filter(|line| line.contains("input text "))
+            .collect();
+        assert_eq!(
+            input_lines,
+            vec![
+                "-s emulator-5554 shell input text Lusor%sEval%sC",
+                "-s emulator-5554 shell input text %sWithSkill",
+            ]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn long_ascii_text_falls_back_when_paste_fails_but_not_on_paste_timeout() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("calls.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!(
+                r#"printf '%s\n' "$*" >> "{}"
+if [ "$4" = "getprop" ] && [ "$5" = "ro.build.version.sdk" ]; then
+  printf '35\n'
+  exit 0
+fi
+if [ "$4" = "input" ] && [ "$5" = "keycombination" ]; then
+  printf "Error: Unknown command 'keycombination'\n" >&2
+  exit 1
+fi
+if [ "$4" = "input" ] && [ "$5" = "keyevent" ] && [ "$6" = "279" ]; then
+  printf "Error: paste failed\n" >&2
+  exit 1
+fi
+exit 0"#,
+                log.display()
+            ),
+        );
+
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        client
+            .text("Lusor Eval C WithSkill")
+            .expect("must fall back to chunked input text when paste fails");
+
+        let calls = std::fs::read_to_string(&log).expect("read log");
+        assert!(calls.contains("input text Lusor%sEval%sC"), "{calls}");
+        assert!(calls.contains("input text %sWithSkill"), "{calls}");
+
+        let timeout_log = tmp.path().join("timeout.log");
+        let timeout_stub = write_stub_adb(
+            tmp.path(),
+            &format!(
+                r#"printf '%s\n' "$*" >> "{}"
+if [ "$4" = "getprop" ] && [ "$5" = "ro.build.version.sdk" ]; then
+  printf '35\n'
+  exit 0
+fi
+if [ "$4" = "input" ] && [ "$5" = "keycombination" ]; then
+  sleep 2
+fi
+exit 0"#,
+                timeout_log.display()
+            ),
+        );
+
+        let timeout_client = AdbClient::new("emulator-5554")
+            .with_adb_path(timeout_stub.display().to_string())
+            .with_timeout(Duration::from_millis(150));
+        let err = timeout_client
+            .text("Lusor Eval C WithSkill")
+            .expect_err("paste timeout must return error instead of duplicating text");
+        assert!(matches!(err, AdbError::TimedOut { .. }), "{err:?}");
+        let timeout_calls = std::fs::read_to_string(&timeout_log).expect("read timeout log");
+        assert!(
+            !timeout_calls.contains("input text"),
+            "must not fall back to input text after paste timeout: {timeout_calls}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn short_ascii_text_uses_input_text_without_clipboard_and_splits_newlines() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let log = tmp.path().join("calls.log");
+        let stub = write_stub_adb(
+            tmp.path(),
+            &format!("printf '%s\\n' \"$*\" >> \"{}\"\nexit 0", log.display()),
+        );
+
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        client
+            .text("hello world\n100%safe")
+            .expect("short ASCII multi-line text should succeed");
+
+        let calls = std::fs::read_to_string(&log).expect("read log");
+        assert!(
+            !calls.contains("cmd clipboard"),
+            "short ASCII lines must not touch clipboard: {calls}"
+        );
+        let lines: Vec<&str> = calls.lines().collect();
+        assert_eq!(
+            lines,
+            vec![
+                "-s emulator-5554 shell input text hello%sworld",
+                "-s emulator-5554 shell input keyevent 66",
+                "-s emulator-5554 shell input text 100\\%",
+                "-s emulator-5554 shell input text safe",
+            ]
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn clear_focused_fallback_sends_200_del_keyevents() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3471,9 +3684,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn clear_focused_skips_keycombination_on_android_12() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         for api in ["31", "32"] {
             let tmp = tempfile::tempdir().expect("tempdir");
             let log = tmp.path().join("calls.log");
@@ -3512,10 +3722,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn screenshot_uses_exec_out_and_falls_back_with_cleanup() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("direct.log");
         let stub = write_stub_adb(
@@ -3593,9 +3799,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn open_routes_urls_packages_and_aliases() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3648,9 +3851,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn swipe_direction_computes_centered_clamped_coordinates() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -3702,10 +3902,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn doctor_android_handles_missing_adb_and_unauthorized_devices() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
         let missing_client = AdbClient::global().with_adb_path("/nonexistent/lusor-missing-adb");
         let missing = missing_client.doctor_android(None);
         assert!(!missing.ok);
@@ -3744,10 +3940,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn doctor_android_probes_ready_device_and_clipboard_read_only() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
         let tmp_ready = tempfile::tempdir().expect("tempdir");
         let ready_log = tmp_ready.path().join("ready.log");
         let stub_ready = write_stub_adb(
@@ -3842,9 +4034,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn capture_ui_lists_open_menu_options() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let stub = write_stub_adb(
             tmp.path(),
@@ -3868,9 +4057,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn capture_ui_falls_back_when_window_dump_has_no_active_window() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         for window_dump in [
             "ERROR: unknown option",
             r#"<displays><display id="0"><window active="false" layer="1" type="TYPE_SYSTEM"><hierarchy rotation="0"><node package="com.android.systemui" text="Clock" bounds="[0,0][90,90]" /></hierarchy></window></display></displays>"#,
@@ -3901,9 +4087,6 @@ exit 0"#
     #[cfg(unix)]
     #[test]
     fn dump_ui_xml_slices_through_closing_displays_tag() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let stub = write_stub_adb(
             tmp.path(),
@@ -3921,9 +4104,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn dump_ui_xml_accepts_plain_hierarchy_with_window_tag_in_node_text() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let stub = write_stub_adb(
             tmp.path(),
@@ -3943,9 +4123,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn times_out_and_reaps_hanging_adb_child() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let stub = write_stub_adb(tmp.path(), "exec sleep 5");
         let client = AdbClient::new("emulator-5554")
@@ -3965,9 +4142,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn forward_chrome_cdp_uses_no_rebind_for_explicit_port() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -4230,9 +4404,6 @@ exit 0"#,
 
     #[cfg(unix)]
     fn doctor_when_devices_fails(stderr: &str) -> AndroidDoctorReport {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let stub = write_stub_adb(
             tmp.path(),
@@ -4289,9 +4460,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn list_devices_detailed_probes_authorized_devices_once_and_list_devices_does_not() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
         let log = tmp.path().join("calls.log");
         let stub = write_stub_adb(
@@ -4447,9 +4615,6 @@ exit 0"#,
     #[cfg(unix)]
     #[test]
     fn guard_untargeted_type_refuses_permission_prompts_and_fails_open_otherwise() {
-        let _guard = STUB_ADB_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let tmp = tempfile::tempdir().expect("tempdir");
 
         let blocked_cases = [
@@ -4646,6 +4811,7 @@ exit 0"#,
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn swipe_waypoints_dispatches_planned_sleep_delays_and_falls_back_on_exit_42() {
         let tmp = tempfile::tempdir().expect("tempdir");

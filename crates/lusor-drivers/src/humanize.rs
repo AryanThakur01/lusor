@@ -183,9 +183,11 @@ pub struct HumanizedTap {
 pub struct HumanizedTapOutcome {
     /// Effective dispatched point.
     pub point: Point,
-    /// Planned contact hold duration in milliseconds (`45..=110`).
-    pub hold_ms: u32,
-    /// Whether the underlying driver applied the planned contact hold duration.
+    /// Effective contact hold duration in milliseconds when known, or `None` when delegated to
+    /// an on-device helper that chooses its own hold timing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hold_ms: Option<u32>,
+    /// Whether the underlying driver applied a contact hold duration.
     pub hold_applied: bool,
 }
 

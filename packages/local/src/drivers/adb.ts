@@ -75,7 +75,8 @@ const DEVICE_DETAILS_TIMEOUT_MS = 2_500;
 const DEVICE_DETAILS_MAX_BYTES = 1024 * 1024;
 const UNTARGETED_TYPE_GUARD_TIMEOUT_MS = 3_000;
 /** Longer ASCII lines paste in one action instead of paying `input text`'s per-character cost. */
-const ASCII_PASTE_MIN_CHARS = 24;
+const ASCII_PASTE_MIN_CHARS = 12;
+const ASCII_INPUT_MAX_CHUNK_CHARS = 12;
 
 export type AndroidWindowLockState = "locked" | "unlocked" | "uncertain";
 
@@ -184,8 +185,15 @@ function encodeAdbChunk(text: string): string {
 }
 
 function adbTextArgs(text: string): string[] {
+  const args: string[] = [];
   const parts = text.split("%s");
-  return parts.map((part, i) => encodeAdbChunk(`${i > 0 ? "s" : ""}${part}${i < parts.length - 1 ? "%" : ""}`));
+  for (let i = 0; i < parts.length; i += 1) {
+    const segment = `${i > 0 ? "s" : ""}${parts[i]}${i < parts.length - 1 ? "%" : ""}`;
+    for (let offset = 0; offset < segment.length; offset += ASCII_INPUT_MAX_CHUNK_CHARS) {
+      args.push(encodeAdbChunk(segment.slice(offset, offset + ASCII_INPUT_MAX_CHUNK_CHARS)));
+    }
+  }
+  return args;
 }
 
 function textProblem(verb: string, text: string): string | undefined {

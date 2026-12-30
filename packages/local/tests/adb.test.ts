@@ -308,7 +308,9 @@ fi`);
     expect(readCalls().map((c) => c.slice(3))).toEqual([
       ["getprop", "ro.build.version.sdk"],
       ["input", "keycombination", "113", "123"],
-      ["input", "text", text],
+      ["input", "text", "abcdefghijkl"],
+      ["input", "text", "mnopqrstuvwx"],
+      ["input", "text", "yz"],
     ]);
   });
 
@@ -401,9 +403,9 @@ fi`);
   });
 
   test("passes shell metacharacters as one escaped argument", async () => {
-    const out = await send("type", { text: "a;b $(reboot)" });
+    const out = await send("type", { text: "a;b $(id)" });
     expect(out).toMatchObject({ answered: true, reply: { ok: true } });
-    expect(calls()).toEqual([["-s", "emulator-5554", "shell", "input", "text", "a\\;b%s\\$\\(reboot\\)"]]);
+    expect(calls()).toEqual([["-s", "emulator-5554", "shell", "input", "text", "a\\;b%s\\$\\(id\\)"]]);
   });
 
   test("keeps a literal %s apart from a typed space", async () => {
@@ -1042,7 +1044,34 @@ describe("AdbDriver Unicode/Hangul typing and ClipHelper fallback", () => {
     ]);
   });
 
-  test("pastes long non-secret ASCII lines (>=24 chars) via clipboard", async () => {
+  test("pastes non-secret ASCII lines of 12 to 23 chars (including Lusor Eval C WithSkill) via clipboard", async () => {
+    const { driver: stub, readCalls } = makeAdbStub("adb-ascii-medium", 'if [ "$4" = getprop ]; then echo 33; fi');
+    const short11 = "12345678901";
+    const exact12 = "123456789012";
+    const query22 = "Lusor Eval C WithSkill";
+    expect(await stub.dispatch({ verb: "type", params: { text: short11 } })).toMatchObject({
+      answered: true,
+      reply: { ok: true },
+    });
+    expect(await stub.dispatch({ verb: "type", params: { text: exact12 } })).toMatchObject({
+      answered: true,
+      reply: { ok: true },
+    });
+    expect(await stub.dispatch({ verb: "type", params: { text: query22 } })).toMatchObject({
+      answered: true,
+      reply: { ok: true },
+    });
+    expect(readCalls()).toEqual([
+      ["-s", "emulator-5554", "shell", "input", "text", short11],
+      ["-s", "emulator-5554", "shell", "'cmd'", "'clipboard'", "'set-text'", `'${exact12}'`],
+      ["-s", "emulator-5554", "shell", "getprop", "ro.build.version.sdk"],
+      ["-s", "emulator-5554", "shell", "input", "keycombination", "113", "50"],
+      ["-s", "emulator-5554", "shell", "'cmd'", "'clipboard'", "'set-text'", `'${query22}'`],
+      ["-s", "emulator-5554", "shell", "input", "keycombination", "113", "50"],
+    ]);
+  });
+
+  test("pastes long non-secret ASCII lines (>=12 chars) via clipboard", async () => {
     const { driver: stub, readCalls } = makeAdbStub("adb-ascii-long", "exit 0");
     const text = "A long ASCII sentence that should paste in one action.";
     expect(await stub.dispatch({ verb: "type", params: { text } })).toMatchObject({
@@ -1056,7 +1085,7 @@ describe("AdbDriver Unicode/Hangul typing and ClipHelper fallback", () => {
     ]);
   });
 
-  test("keeps long ASCII type_secret strictly on adb shell input text without touching clipboard", async () => {
+  test("keeps long ASCII type_secret strictly on chunked adb shell input text without touching clipboard", async () => {
     const { driver: stub, readCalls } = makeAdbStub("adb-ascii-long-secret", "exit 0");
     const secretText = "super-long-ascii-secret-password-over-24-chars";
     expect(await stub.dispatch({ verb: "type_secret", params: { text: secretText } })).toMatchObject({
@@ -1064,11 +1093,14 @@ describe("AdbDriver Unicode/Hangul typing and ClipHelper fallback", () => {
       reply: { ok: true },
     });
     expect(readCalls()).toEqual([
-      ["-s", "emulator-5554", "shell", "input", "text", "super\\-long\\-ascii\\-secret\\-password\\-over\\-24\\-chars"],
+      ["-s", "emulator-5554", "shell", "input", "text", "super\\-long\\-a"],
+      ["-s", "emulator-5554", "shell", "input", "text", "scii\\-secret\\-"],
+      ["-s", "emulator-5554", "shell", "input", "text", "password\\-ove"],
+      ["-s", "emulator-5554", "shell", "input", "text", "r\\-24\\-chars"],
     ]);
   });
 
-  test("keeps long ASCII type with secret: true strictly on adb shell input text without touching clipboard", async () => {
+  test("keeps long ASCII type with secret: true strictly on chunked adb shell input text without touching clipboard", async () => {
     const { driver: stub, readCalls } = makeAdbStub("adb-ascii-long-secret-flag", "exit 0");
     const secretText = "super-long-ascii-secret-password-over-24-chars";
     expect(await stub.dispatch({ verb: "type", params: { text: secretText, secret: true } })).toMatchObject({
@@ -1076,11 +1108,14 @@ describe("AdbDriver Unicode/Hangul typing and ClipHelper fallback", () => {
       reply: { ok: true },
     });
     expect(readCalls()).toEqual([
-      ["-s", "emulator-5554", "shell", "input", "text", "super\\-long\\-ascii\\-secret\\-password\\-over\\-24\\-chars"],
+      ["-s", "emulator-5554", "shell", "input", "text", "super\\-long\\-a"],
+      ["-s", "emulator-5554", "shell", "input", "text", "scii\\-secret\\-"],
+      ["-s", "emulator-5554", "shell", "input", "text", "password\\-ove"],
+      ["-s", "emulator-5554", "shell", "input", "text", "r\\-24\\-chars"],
     ]);
   });
 
-  test("falls back cleanly to input text when clipboard paste fails on long pure-ASCII lines", async () => {
+  test("chunks input text cleanly when clipboard paste fails on pure-ASCII lines", async () => {
     const { driver: stub, readCalls } = makeAdbStub(
       "adb-ascii-clip-fallback",
       `if [ "$3" = "shell" ] && [ "$4" = "'cmd'" ] && [ "$5" = "'clipboard'" ]; then\n`
@@ -1096,7 +1131,35 @@ describe("AdbDriver Unicode/Hangul typing and ClipHelper fallback", () => {
     });
     expect(readCalls()).toEqual([
       ["-s", "emulator-5554", "shell", "'cmd'", "'clipboard'", "'set-text'", `'${text}'`],
-      ["-s", "emulator-5554", "shell", "input", "text", "Long%spure%sASCII%sfallback%sline%sover%s24%schars"],
+      ["-s", "emulator-5554", "shell", "input", "text", "Long%spure%sAS"],
+      ["-s", "emulator-5554", "shell", "input", "text", "CII%sfallback"],
+      ["-s", "emulator-5554", "shell", "input", "text", "%sline%sover%s2"],
+      ["-s", "emulator-5554", "shell", "input", "text", "4%schars"],
+    ]);
+  });
+
+  test("preserves %s space escapes and literal %s splits across 12-char chunk boundaries", async () => {
+    const { driver: stub, readCalls } = makeAdbStub("adb-ascii-chunk-boundaries", "exit 0");
+    expect(await stub.dispatch({ verb: "type", params: { text: "12345678901 abcdef", secret: true } })).toMatchObject({
+      answered: true,
+      reply: { ok: true },
+    });
+    expect(await stub.dispatch({ verb: "type", params: { text: "Lusor Eval C WithSkill", secret: true } })).toMatchObject({
+      answered: true,
+      reply: { ok: true },
+    });
+    expect(await stub.dispatch({ verb: "type", params: { text: "123456789012%sxyz", secret: true } })).toMatchObject({
+      answered: true,
+      reply: { ok: true },
+    });
+    expect(readCalls()).toEqual([
+      ["-s", "emulator-5554", "shell", "input", "text", "12345678901%s"],
+      ["-s", "emulator-5554", "shell", "input", "text", "abcdef"],
+      ["-s", "emulator-5554", "shell", "input", "text", "Lusor%sEval%sC"],
+      ["-s", "emulator-5554", "shell", "input", "text", "%sWithSkill"],
+      ["-s", "emulator-5554", "shell", "input", "text", "123456789012"],
+      ["-s", "emulator-5554", "shell", "input", "text", "\\%"],
+      ["-s", "emulator-5554", "shell", "input", "text", "sxyz"],
     ]);
   });
 
