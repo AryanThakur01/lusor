@@ -4,12 +4,22 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.32 (2026-12-30)
+
+### Added
+
+- **Indian lakh and crore shorthand number verification (`packages/local`, `apps/agent-service`).** Extended `ShownNumbers` (`packages/local/src/shown-numbers.ts`) to recognize unambiguous Indian `lakh`/`lac`, rupee-prefixed `L`, `crore`/`crores`, and compound `Cr` plus `L`/`lakh` amounts with exact decimal scaling in verified JSON scrapes, while keeping standalone abbreviated `Cr` out of crore matching to avoid false matches on bank credit amounts. [#203](https://github.com/lusor-ai/lusor/pull/203) by [@devazya](https://github.com/devazya).
+
+### Fixed
+
+- **Android identical-bounds sibling overlay labels (`crates/lusor-drivers`).** Extended display-only label recovery (`recover_control_names` and `parse_uiautomator_internal` in `crates/lusor-drivers/src/uiautomator.rs`) across plain ADB XML and Android Helper DEX captures so unnamed clickable Android controls with no descendant label also check identical-bounds non-actionable sibling overlay nodes, while skipping actionable, editable, password, focused, and page-sized siblings. Reported in [lusor-ai/phone-cli#29](https://github.com/lusor-ai/phone-cli/issues/29).
+
 ## 0.7.31 (2026-12-30)
 
 ### Fixed
 
 - **Plain-ADB ASCII typing reliability (`packages/local`, `crates/lusor-drivers`).** Lowered the clipboard-paste threshold to 12 characters in `AdbDriver` (`packages/local/src/drivers/adb.ts`) and 16 characters in `AdbClient::text` (`crates/lusor-drivers/src/adb.rs`), and split fallback `adb shell input text` calls into 12-character chunks (with 50 ms pacing in Rust drivers) so medium and long ASCII strings do not drop characters on Android. Reported by [@Anas-Saifi](https://github.com/Anas-Saifi) in [lusor-ai/phone-cli#28](https://github.com/lusor-ai/phone-cli/issues/28).
-- **Guarded `swipe_catch` hazard detection and tap hold reporting (`crates/lusor-drivers`, `crates/lusor-cli`).** Marked clickable Android `TextView` elements at the catch point as `end_on_control`, treated empty UI trees as `end_not_readable`, omitted unknown host `holdMs` when Android Helper DEX performs humanized taps, and reported the effective clamped `>= 50 ms` hold duration on iOS.
+- **Guarded `swipe_catch` hazard detection (`crates/lusor-drivers`).** Marked clickable Android `TextView` elements at the catch point as `end_on_control` and treated empty UI trees as `end_not_readable`.
 
 ## 0.7.30 (2026-12-30)
 
