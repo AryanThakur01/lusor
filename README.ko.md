@@ -25,7 +25,7 @@
 **한국어** | 
 [Português](https://zdoc.app/pt/lusor-ai/lusor) | 
 [Русский](https://zdoc.app/ru/lusor-ai/lusor) | 
-[中文](https://zdoc.app/zh/lusor-ai/lusor)
+[简体中文](README.zh-CN.md)
 
 **Claude, ChatGPT, Cursor, Codex, Grok, Hermes, Pi에서, 또는 `@lusor/sdk`와 `npx lusor-ai` 코드로 실제 iPhone과 Android 앱을 제어하세요.** 시뮬레이터는 직접 만든 앱을 테스트합니다. Lusor는 사람들이 실제로 사용하는 앱을 실행합니다. iOS 시뮬레이터는 직접 컴파일한 앱만 실행하며 App Store 설치나 로그인된 사용자 상태를 갖지 않습니다. Lusor는 본인 폰이나 클라우드의 Lusor Phone에서 실제 iOS와 Android 앱을 스크랩하고 크롤링하며 조작합니다. 흐름이 정해진 작업은 결정적 `phone.*` 스크립트로 실행하고, 화면이 바뀌면 AI 에이전트로 폴백하며, Android Chrome에는 CDP로 Playwright를 직접 연결할 수 있습니다.
 
@@ -297,7 +297,7 @@ https://github.com/user-attachments/assets/d912aba7-9e8c-4021-989f-c1b9d491700b
 - **작업당 중앙값 48.2초, 116개 전체 작업 모델 비용 $2.95.** 보조 검사 비용을 포함해 2026년 11월 9일 전체 프로덕션 실행에서 측정한 모델 비용입니다.
 - **프리픽스 친화적 프롬프트 캐싱.** 고정 블록 컨텍스트 생략(elision)으로 최신 UI 읽기 2건과 최신 스크린샷 1장은 원본으로 유지하고, 오래된 읽기(UI 읽기 8건 또는 스크린샷 2장 단위)만 짧은 텍스트 요약으로 압축해 긴 실행에서도 모델 프롬프트 캐시를 유지합니다.
 - **사람 핸드오프와 Vault 비밀 격리.** 에이전트는 판단이 애매할 때 `request_human`으로, 비밀번호나 2FA 코드가 필요할 때 `request_secret`으로 실행을 일시정지합니다. Lusor Cloud 세션에서는 Lusor Vault와 1Password `secrets`에 저장된 값이 `type_secret`으로 폰 입력 필드에 직접 입력되며 모델 컨텍스트에 들어가지 않습니다.
-- **로컬 텔레메트리 제로.** `npx lusor-ai`와 `@lusor/local`에는 분석 SDK, 사용량 비콘, 백그라운드 전송 호출이 없습니다. 로컬 작업 실행은 연결된 폰과 사용자가 설정한 모델 제공자와만 통신하며, 외부 네트워크 호출은 스킬을 명시적으로 설치하거나 `--cloud`를 선택할 때만 발생합니다.
+- **로컬 텔레메트리 제로.** `npx lusor-ai`와 `@lusor/local`에는 분석 SDK, 사용량 비콘, 백그라운드 전송 호출이 없습니다. 로컬 작업 실행은 연결된 폰과 사용자가 설정한 모델 제공자와만 통신하며, 그 외 외부 네트워크 호출은 스킬을 명시적으로 설치하거나 `--cloud`를 선택할 때만 발생합니다.
 - **본인 폰 또는 클라우드 폰.** 본인 Android나 iPhone에서 실행하거나 클라우드에 호스팅된 Lusor Phone을 프로비저닝할 수 있습니다.
 - **결정적 스크립트와 에이전트 폴백의 결합.** 화면이 예측 가능할 때는 세대별 `{ ref, seq }` 참조를 쓰는 `phone.*` 코드 턴을 실행하고, 앱 화면이 달라지면 Pi 에이전트 턴으로 전환합니다.
 - **7개 AI 앱을 한 번에 연결.** MCP로 Claude, ChatGPT, Cursor, Codex, Grok, Hermes, Pi를 연결하거나 `npx skills add lusor-ai/lusor`로 Kits와 App Skills를 설치합니다.
