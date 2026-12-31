@@ -24,7 +24,7 @@ const DEFAULT_ADB_TIMEOUT: Duration = Duration::from_secs(20);
 const FORM_FACTOR_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const FOREGROUND_APP_TIMEOUT: Duration = Duration::from_secs(3);
 const DISPLAY_SIZE_TIMEOUT: Duration = Duration::from_secs(3);
-const FORM_FACTOR_PROBE_CMD: &str = r#"echo "ch=$(getprop ro.build.characteristics)"; echo "mf=$(getprop ro.product.manufacturer)"; echo "md=$(getprop ro.product.model)"; pm list features 2>/dev/null"#;
+const FORM_FACTOR_PROBE_CMD: &str = r#"echo "ch=$(getprop ro.build.characteristics)"; echo "mf=$(getprop ro.product.manufacturer)"; echo "md=$(getprop ro.product.model)"; echo "qemu=$(getprop ro.boot.qemu),$(getprop ro.kernel.qemu)"; cmd device_state print-states 2>/dev/null; pm list features 2>/dev/null"#;
 /// Fixed `adb shell` command that reads the current resumed Android activity.
 pub const ANDROID_FOREGROUND_COMMAND: &str =
     "dumpsys activity activities | grep -m1 -E 'topResumedActivity=|mResumedActivity:'";
@@ -43,6 +43,9 @@ const CLEAR_FALLBACK_DEL_COUNT: usize = 200;
 const MAX_URL_CHARS: usize = 4_096;
 const DEFAULT_SWIPE_AMOUNT: f32 = 0.55;
 const DEFAULT_SWIPE_DURATION_MS: u32 = 300;
+// INVARIANT: Keep centered swipe endpoints inside [0.15, 0.85] so large amounts cannot trigger Android status-bar, nav-bar, or edge back gestures.
+const SWIPE_SAFE_VERTICAL_INSET: f64 = 0.15;
+const SWIPE_SAFE_HORIZONTAL_INSET: f64 = 0.15;
 const PNG_SIGNATURE: [u8; 8] = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
 /// Maximum allowed text length in UTF-16 code units for `type` and `fill`.
 pub const MAX_TEXT_CHARS: usize = 8_192;
@@ -706,6 +709,24 @@ pub fn classify_android_form_factor(
     model: &str,
     features: &[&str],
 ) -> (FormFactor, DeviceOs) {
+    classify_android_form_factor_with_context(
+        characteristics,
+        manufacturer,
+        model,
+        features,
+        false,
+        0,
+    )
+}
+
+fn classify_android_form_factor_with_context(
+    characteristics: &str,
+    manufacturer: &str,
+    model: &str,
+    features: &[&str],
+    is_qemu_emulator: bool,
+    device_state_count: usize,
+) -> (FormFactor, DeviceOs) {
     let has_char = |needle: &str| {
         characteristics
             .split(',')
@@ -743,7 +764,12 @@ pub fn classify_android_form_factor(
     if has_feature("android.hardware.type.pc") || has_char("desktop") || has_char("pc") {
         return (FormFactor::Desktop, DeviceOs::Android);
     }
-    if has_feature("android.hardware.sensor.hinge_angle") || has_char("foldable") {
+    let is_emulator = is_qemu_emulator || has_char("emulator");
+    let has_multiple_device_states = device_state_count > 1;
+    let is_foldable = has_char("foldable")
+        || (has_feature("android.hardware.sensor.hinge_angle") && !is_emulator)
+        || (is_emulator && has_multiple_device_states);
+    if is_foldable {
         return (FormFactor::Foldable, DeviceOs::Android);
     }
     if has_char("tablet") {
@@ -754,14 +780,16 @@ pub fn classify_android_form_factor(
 
 /// Parses stdout from the single bounded Android form-factor discovery shell probe.
 ///
-/// Returns `None` when the output contains none of the expected `ch=`/`mf=`/`md=`/`feature:`
-/// markers (for example when the shell command failed or returned unrelated text).
+/// Returns `None` when the output contains none of the expected `ch=`/`mf=`/`md=`/`qemu=`/
+/// `feature:` markers (for example when the shell command failed or returned unrelated text).
 #[must_use]
 pub fn parse_android_form_factor_probe(stdout: &str) -> Option<(FormFactor, DeviceOs)> {
     let mut saw_marker = false;
     let mut characteristics = "";
     let mut manufacturer = "";
     let mut model = "";
+    let mut is_qemu_emulator = false;
+    let mut device_state_count = 0usize;
     let mut features: Vec<&str> = Vec::new();
 
     for line in stdout.lines() {
@@ -775,23 +803,30 @@ pub fn parse_android_form_factor_probe(stdout: &str) -> Option<(FormFactor, Devi
         } else if let Some(val) = trimmed.strip_prefix("md=") {
             saw_marker = true;
             model = val.trim();
+        } else if let Some(val) = trimmed.strip_prefix("qemu=") {
+            saw_marker = true;
+            is_qemu_emulator |= val.split(',').any(|tok| tok.trim() == "1");
         } else if let Some(feat) = trimmed.strip_prefix("feature:") {
             saw_marker = true;
             let feat = feat.trim();
             if !feat.is_empty() {
                 features.push(feat);
             }
+        } else {
+            device_state_count += trimmed.matches("DeviceState{").count();
         }
     }
 
     if !saw_marker {
         return None;
     }
-    Some(classify_android_form_factor(
+    Some(classify_android_form_factor_with_context(
         characteristics,
         manufacturer,
         model,
         &features,
+        is_qemu_emulator,
+        device_state_count,
     ))
 }
 
@@ -2658,7 +2693,8 @@ impl AdbClient {
     /// Performs a centered directional swipe scaled by `amount` of the display dimension.
     ///
     /// Reads display dimensions from [`Self::wm_size`], clamps `amount` to `0.1..=0.9`
-    /// (default `0.55`), and computes centered start and end points along the swipe axis:
+    /// (default `0.55`), and computes centered start and end points clamped to `[0.15, 0.85]`
+    /// along the swipe axis so gestures stay clear of status-bar, navigation-bar, and edge insets:
     /// - [`SwipeDirection::Up`] drags from a lower `y` to an upper `y` (scrolls content down).
     /// - [`SwipeDirection::Down`] drags from an upper `y` to a lower `y` (scrolls content up).
     /// - [`SwipeDirection::Left`] drags from a right `x` to a left `x`.
@@ -2994,12 +3030,22 @@ fn swipe_direction_points(
     let h = f64::from(screen.height);
     let cx = round_coord(w / 2.0, screen.width);
     let cy = round_coord(h / 2.0, screen.height);
-    let start_offset = 0.5 - frac / 2.0;
-    let end_offset = 0.5 + frac / 2.0;
-    let high_y = round_coord(h * start_offset, screen.height);
-    let low_y = round_coord(h * end_offset, screen.height);
-    let left_x = round_coord(w * start_offset, screen.width);
-    let right_x = round_coord(w * end_offset, screen.width);
+    let start_y_offset =
+        (0.5 - frac / 2.0).clamp(SWIPE_SAFE_VERTICAL_INSET, 1.0 - SWIPE_SAFE_VERTICAL_INSET);
+    let end_y_offset =
+        (0.5 + frac / 2.0).clamp(SWIPE_SAFE_VERTICAL_INSET, 1.0 - SWIPE_SAFE_VERTICAL_INSET);
+    let start_x_offset = (0.5 - frac / 2.0).clamp(
+        SWIPE_SAFE_HORIZONTAL_INSET,
+        1.0 - SWIPE_SAFE_HORIZONTAL_INSET,
+    );
+    let end_x_offset = (0.5 + frac / 2.0).clamp(
+        SWIPE_SAFE_HORIZONTAL_INSET,
+        1.0 - SWIPE_SAFE_HORIZONTAL_INSET,
+    );
+    let high_y = round_coord(h * start_y_offset, screen.height);
+    let low_y = round_coord(h * end_y_offset, screen.height);
+    let left_x = round_coord(w * start_x_offset, screen.width);
+    let right_x = round_coord(w * end_x_offset, screen.width);
 
     Ok(match direction {
         SwipeDirection::Up => (cx, low_y, cx, high_y),
@@ -4020,9 +4066,48 @@ exit 0"#,
             .collect();
         assert_eq!(swipes.len(), 4, "{calls}");
         assert!(swipes[0].ends_with("shell input swipe 540 1860 540 540 300"));
-        assert!(swipes[1].ends_with("shell input swipe 540 120 540 2280 450"));
+        assert!(swipes[1].ends_with("shell input swipe 540 360 540 2040 450"));
         assert!(swipes[2].ends_with("shell input swipe 594 1200 486 1200 300"));
         assert!(swipes[3].ends_with("shell input swipe 243 1200 837 1200 300"));
+    }
+
+    #[test]
+    fn swipe_direction_points_clamps_away_from_system_gesture_insets() {
+        let pixel9 = ScreenSize::new(1080, 2424);
+        assert_eq!(
+            swipe_direction_points(pixel9, SwipeDirection::Down, Some(0.9)).expect("down 0.9"),
+            (540, 364, 540, 2060)
+        );
+        assert_eq!(
+            swipe_direction_points(pixel9, SwipeDirection::Up, Some(0.9)).expect("up 0.9"),
+            (540, 2060, 540, 364)
+        );
+        assert_eq!(
+            swipe_direction_points(pixel9, SwipeDirection::Right, Some(0.9)).expect("right 0.9"),
+            (162, 1212, 918, 1212)
+        );
+        assert_eq!(
+            swipe_direction_points(pixel9, SwipeDirection::Left, Some(0.9)).expect("left 0.9"),
+            (918, 1212, 162, 1212)
+        );
+
+        let landscape = ScreenSize::new(2424, 1080);
+        assert_eq!(
+            swipe_direction_points(landscape, SwipeDirection::Down, Some(0.9))
+                .expect("landscape down 0.9"),
+            (1212, 162, 1212, 918)
+        );
+        assert_eq!(
+            swipe_direction_points(landscape, SwipeDirection::Right, Some(0.9))
+                .expect("landscape right 0.9"),
+            (364, 540, 2060, 540)
+        );
+
+        let screen = ScreenSize::new(1000, 2000);
+        assert_eq!(
+            swipe_direction_points(screen, SwipeDirection::Up, Some(0.5)).expect("up 0.5"),
+            (500, 1500, 500, 500)
+        );
     }
 
     #[cfg(unix)]
@@ -4386,6 +4471,80 @@ exit 0"#,
                 "ch=nosdcard\nmf=Google\nmd=Pixel 9\nfeature:android.hardware.touchscreen\n"
             ),
             Some((FormFactor::Phone, DeviceOs::Android))
+        );
+    }
+
+    #[test]
+    fn classifies_emulator_foldable_phone_and_tablet_form_factors() {
+        assert_eq!(
+            classify_android_form_factor(
+                "emulator",
+                "Google",
+                "sdk_gphone64_arm64",
+                &["feature:android.hardware.sensor.hinge_angle"]
+            ),
+            (FormFactor::Phone, DeviceOs::Android)
+        );
+        assert_eq!(
+            classify_android_form_factor(
+                "emulator,tablet",
+                "Google",
+                "sdk_gphone64_arm64",
+                &["feature:android.hardware.sensor.hinge_angle"]
+            ),
+            (FormFactor::Tablet, DeviceOs::Android)
+        );
+        assert_eq!(
+            classify_android_form_factor(
+                "emulator,foldable",
+                "Google",
+                "sdk_gphone64_arm64",
+                &["feature:android.hardware.sensor.hinge_angle"]
+            ),
+            (FormFactor::Foldable, DeviceOs::Android)
+        );
+
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=emulator\nmf=Google\nmd=sdk_gphone64_arm64\nqemu=1,1\nSupported states: [\n  DeviceState{identifier=0, name='DEFAULT'}\n]\nfeature:android.hardware.sensor.hinge_angle\n"
+            ),
+            Some((FormFactor::Phone, DeviceOs::Android))
+        );
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=default\nmf=Google\nmd=sdk_gphone64_x86_64\nqemu=1,\nSupported states: [\n  DeviceState{identifier=0, name='DEFAULT'}\n]\nfeature:android.hardware.sensor.hinge_angle\n"
+            ),
+            Some((FormFactor::Phone, DeviceOs::Android))
+        );
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=tablet,nosdcard\nmf=Google\nmd=sdk_gphone64_arm64\nqemu=,1\nSupported states: [\n  DeviceState{identifier=0, name='DEFAULT'}\n]\nfeature:android.hardware.sensor.hinge_angle\n"
+            ),
+            Some((FormFactor::Tablet, DeviceOs::Android))
+        );
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=emulator\nmf=Google\nmd=sdk_gphone64_arm64\nqemu=1,1\nSupported states: [\n  DeviceState{identifier=0, name='CLOSED'},\n  DeviceState{identifier=1, name='HALF_OPENED'},\n  DeviceState{identifier=2, name='OPENED'}\n]\nfeature:android.hardware.sensor.hinge_angle\n"
+            ),
+            Some((FormFactor::Foldable, DeviceOs::Android))
+        );
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=emulator,foldable\nmf=Google\nmd=sdk_gphone64_arm64\nqemu=1,1\nfeature:android.hardware.touchscreen\n"
+            ),
+            Some((FormFactor::Foldable, DeviceOs::Android))
+        );
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=default\nmf=Samsung\nmd=SM-F956U\nqemu=0,0\nfeature:android.hardware.sensor.hinge_angle\n"
+            ),
+            Some((FormFactor::Foldable, DeviceOs::Android))
+        );
+        assert_eq!(
+            parse_android_form_factor_probe(
+                "ch=default\nmf=Samsung\nmd=SM-F956U\nfeature:android.hardware.sensor.hinge_angle\n"
+            ),
+            Some((FormFactor::Foldable, DeviceOs::Android))
         );
     }
 

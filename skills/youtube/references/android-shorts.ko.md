@@ -12,7 +12,7 @@
 ## 현재 Short 읽기
 - 접근성 트리는 플레이어 컨트롤의 이름만 지정합니다. `Pause video` 또는 `Play video`, `Next Video`, `Previous Video`, `Search`, `More actions`, 시간 슬라이더입니다. 좋아요, 댓글, 저장 수치, @handle, Subscribe, 캡션은 이름 없는 뷰 노드입니다.
 - 수치, @handle, Subscribe를 텍스트로 얻으려면 `read`를 `hybrid`로 설정한 스냅샷인 hybrid 읽기를 사용합니다. hybrid 읽기를 사용할 수 없으면 스크린샷을 사용합니다.
-- 오른쪽 레일은 위에서 아래로 Like, Comments, Save, Share, Remix 순입니다. 숨겨진 수치는 숫자 대신 단어로 표시됩니다. 예를 들어 댓글 수가 830일 때 Like 위에는 숫자 대신 `Like`가 표시되므로, 각 값은 숫자를 세지 말고 레일에서의 위치로 맞춥니다.
+- 오른쪽 레일은 위에서 아래로 Like, Comments, Save, Share, Remix 순입니다. 숨겨진 수치는 숫자 대신 단어로 표시됩니다. 예를 들어 댓글 수가 830으로 표시될 때 그 위의 Like는 숫자 대신 `Like`로 표시되므로, 각 값은 숫자를 세지 말고 레일에서의 위치로 맞춥니다.
 - hybrid 읽기에서 캡션이 빠지거나 나뉠 수 있고 동영상 안의 텍스트도 함께 읽힙니다. 설명 시트나 스크린샷에서 캡션을 확인합니다.
 
 ## Short 간 이동

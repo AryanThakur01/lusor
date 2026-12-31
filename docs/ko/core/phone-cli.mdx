@@ -16,11 +16,11 @@ phone snapshot
 
 **빠른 반복 호출.** 명령마다 `npx phone-cli`를 실행하면 패키지 확인 오버헤드가 약 3.5초 추가되어 2~3초 동안만 표시되는 동영상 플레이어 컨트롤처럼 자동으로 숨는 오버레이를 놓칠 수 있습니다. `npm install -g phone-cli`로 전역 설치하면 바이너리 시작 시간이 약 12ms로 줄어들며, `--daemon`(또는 `PHONE_CLI_DAEMON=1`)과 함께 `phone daemon start`를 시작하면 기기 세션을 따뜻하게 유지해 스냅샷을 약 500ms 만에 얻을 수 있습니다.
 
-`v0.7.5`에서는 macOS(`arm64`, `x64`)와 Linux(`x64`)용 사전 빌드된 npm 및 GitHub Release 바이너리가 제공됩니다. Windows와 Linux(`arm64`)는 Rust로 소스에서 직접 빌드해야 합니다(`git clone https://github.com/lusor-ai/phone-cli && cd phone-cli/crates && cargo build --release -p phone-cli`).
+`v0.7.6`에서는 macOS(`arm64`, `x64`), Linux(`x64`), Windows(`x64`)용 사전 빌드된 npm 및 GitHub Release 바이너리가 제공됩니다. Linux(`arm64`)만 Rust로 소스에서 직접 빌드해야 합니다(`git clone https://github.com/lusor-ai/phone-cli && cd phone-cli/crates && cargo build --release -p phone-cli`).
 
-## v0.7.5 포함 기능
+## v0.7.6 포함 기능
 
-`phone-cli` `v0.7.5`는 28개의 플랫 CLI 명령, `--format <compact|markdown|json>`(별칭 `md`), 4개의 내장 스킬 파일(`SKILL.md`, `onboarding.md`, `install.md`, `setup-prompt.md`), 그리고 stdio와 루프백 Streamable HTTP 모두에서 `tools/list`가 반환하는 16개 MCP 도구(하위 호환 `phone_cdp` 별칭을 포함해 17개 허용 도구 이름)를 제공합니다:
+`phone-cli` `v0.7.6`는 28개의 플랫 CLI 명령, `--format <compact|markdown|json>`(별칭 `md`), 4개의 내장 스킬 파일(`SKILL.md`, `onboarding.md`, `install.md`, `setup-prompt.md`), 그리고 stdio와 루프백 Streamable HTTP 모두에서 `tools/list`가 반환하는 16개 MCP 도구(하위 호환 `phone_cdp` 별칭을 포함해 17개 허용 도구 이름)를 제공합니다:
 
 - **핵심 제어, 자연스러운 모션, 선택적 로컬 하이브리드 비전.** `devices`(`rename`, `unname`, `wifi`, `pair-remote`, `unpair-remote`, `formFactor` 및 `deviceOs` 분류 포함), `doctor`, `snapshot`/`tree`(`-i`, `--read tree|hybrid`, `--som`, `--som-out`, `--screenshot`, `--base64`), `read`(기본 Markdown 출력), `tap`(`--long` / `long-tap` 지원), `type`, `swipe`, `swipe-catch`, `scroll`, `press`(핵심 키, macOS 조합 키, TV D-pad/미디어 리모컨, Wear OS/Watch 키), `open`, `no-thanks`, `screenshot`, `setup vision`(별칭 `vision <setup|status>`), 선택적 `--humanize` 자연스러운 터치 모션을 제공합니다.
 - **서버리스 제로 데몬 전송, 상주 Helper DEX, macOS WDA.** 순수 Rust Direct ADB(`nusb` USB 및 Wireless ADB TLS 1.3용 `--direct-adb`)와 `phone android pair`(TLS 1.3 + Ed25519 SPAKE2)는 외부 `adb` 데몬이 필요 없습니다. 내장 `usbmuxd`(`--embedded-usbmuxd`, Linux에서 `/var/run/usbmuxd`가 없으면 자동 활성화)는 Linux 호스트의 `usbmuxd` 요구 사항을 없앱니다. 인증된 iOS 27+ RemotePairing(`phone devices pair-remote` 및 `--ios-host`)은 `usbmuxd`나 Bonjour 없이 다이렉트 Wi-Fi 또는 Tailscale TCP로 연결합니다. Android에서는 선택적 상주 MIT Helper DEX(`PHONE_CLI_ANDROID_DEX`, 기본적으로 `--stdio` 파이프 사용)가 화면 읽기와 동작을 가속하며 없으면 표준 `adb`로 폴백합니다. macOS에서는 `phone wda`가 pre-iOS 27 iPhone과 부팅된 Simulator용 Xcode WebDriverAgent 설정 및 프로세스 내 `usbmuxd` 포워딩을 자동화합니다.
@@ -31,13 +31,15 @@ phone snapshot
 - **앱 맵, 탐색, Live View.** `phone map <show|route|validate|sanitize|record>`, LLM API 키 없이 로컬 BFS로 탐색해 호스팅 Lusor Cloud 워크스페이스 맵이 아닌 별도의 로컬 `app-map.json` 파일을 생성하는 `phone walk`, 브라우저 탭 링, 스와이프 궤적, 상단 동작 배너, 원클릭 Stop 버튼을 제공하면서 스크린샷은 깨끗하게 유지하는 로컬 루프백 브라우저 Live View `phone live`.
 - **세션 녹화 및 오프라인 분석.** `phone record`(타임스탬프 `steps.json`, PNG 키프레임, 선택적 `recording.mp4`, `audio.wav`, `--sanitize`, `replay.sh`) 및 `phone watch`(순수 Rust 장면 변화와 정지 또는 주기 2~4 사이클 루프 탐지, 선택적 로컬 `tesseract` OCR, 선택적 로컬 Whisper 음성 인식, 선택적 BYOK 비전 OCR).
 
+`v0.7.6`은 `phone-cli-v0.7.6-x86_64-pc-windows-msvc.zip`으로 사전 빌드된 Windows `x64` 바이너리도 함께 제공하며, Windows 1 MiB 스택 수정이 포함되어 Windows `x64`에서 `npx -y phone-cli`가 별도 설정 없이 바로 동작합니다. 이번 릴리스에는 iOS 가림 힌트(`[occluded by eN]`), 웜 데몬 `map record` 라우팅, iOS 하이브리드 비전 ref 연속성도 추가되었습니다.
+
 ## 지원 플랫폼
 
 `phone-cli`는 네이티브 iOS 27+ 접근성 트리와 HID 입력, 구버전 iOS 및 Simulator WDA, 로컬 `vphone-cli` 3.x VM, Linux `x86sim`, Android `adb`와 서버리스 Direct ADB, Tier 3 네이티브 macOS 데스크톱 제어, 세대별 `{ ref, seq }` 스냅샷 ref, 기본 제공 에이전트 스킬과 MCP, 선택적 `--cloud` 플래그를 하나의 CLI에 결합합니다.
 
 | 대상 | 연결 방식 및 OS | 화면 읽기 및 입력 | 브라우저 검사 | 계정 및 비용 |
 | --- | --- | --- | --- | --- |
-| 실제 iPhone (iOS 27+) | 단일 `phone` 바이너리에 직접 내장된 USB, Wi-Fi, Tailscale 연결(페어링된 USB iPhone의 자동 CLI Wi-Fi 활성화, `phone devices pair-remote` 및 `--ios-host`를 통한 인증 RemotePairing, `/var/run/usbmuxd`가 없을 때 또는 `--embedded-usbmuxd`를 통한 Linux 내장 `usbmuxd` 포함). 사전 빌드 `v0.7.5` 바이너리는 macOS(`arm64`, `x64`)와 Linux(`x64`)용으로 제공되며, Windows와 Linux(`arm64`)에서는 Rust 소스로 빌드합니다. Xcode, WebDriverAgent, Apple Developer 서명, 별도의 `phone-ios` 바이너리가 필요 없습니다. | Mac iPhone Mirroring 창을 캡처하지 않고 iOS 접근성 트리를 직접 읽으며 네이티브 HID 터치와 키보드 입력을 전송합니다(선택적 로컬 `--read hybrid` 및 `--som` 오버레이 포함). | Safari 및 WebView WebKit Inspector, 선택적 `--cdp-compat` 브리지. | 로컬 무료, 계정 불필요, 모델 API 키 불필요, 텔레메트리 없음. |
+| 실제 iPhone (iOS 27+) | 단일 `phone` 바이너리에 직접 내장된 USB, Wi-Fi, Tailscale 연결(페어링된 USB iPhone의 자동 CLI Wi-Fi 활성화, `phone devices pair-remote` 및 `--ios-host`를 통한 인증 RemotePairing, `/var/run/usbmuxd`가 없을 때 또는 `--embedded-usbmuxd`를 통한 Linux 내장 `usbmuxd` 포함). 사전 빌드 `v0.7.6` 바이너리는 macOS(`arm64`, `x64`), Linux(`x64`), Windows(`x64`)용으로 제공되며, Linux(`arm64`)에서만 Rust 소스로 빌드합니다. Xcode, WebDriverAgent, Apple Developer 서명, 별도의 `phone-ios` 바이너리가 필요 없습니다. | Mac iPhone Mirroring 창을 캡처하지 않고 iOS 접근성 트리를 직접 읽으며 네이티브 HID 터치와 키보드 입력을 전송합니다(선택적 로컬 `--read hybrid` 및 `--som` 오버레이 포함). | Safari 및 WebView WebKit Inspector, 선택적 `--cdp-compat` 브리지. | 로컬 무료, 계정 불필요, 모델 API 키 불필요, 텔레메트리 없음. |
 | 실제 iPhone (pre-iOS 27) 및 Xcode Simulator | macOS에서 Xcode와 함께 `phone wda start`(또는 `phone wda start --simulator`)를 실행하면 Lusor의 `apps/ios-wda` 러너를 프로세스 내에서 빌드, 실행, 포워딩합니다(`usbmuxd`, `iproxy` 불필요). `phone devices`는 이름이 변경된 iPhone, iPad, Apple TV, Apple Watch, Vision Pro Simulator의 `simctl` `deviceTypeIdentifier`를 유지합니다. `--wda-url <url>`은 격리 터널, USB `iproxy`, Simulator를 통해 Lusor의 `apps/ios-wda` 러너(`/state` 및 `/inputs/launch` 제공, 기본 Appium WebDriverAgent 아님)에 연결합니다. | `{ ref, seq }` ref로 iOS 접근성 트리를 읽고 탭, 입력, 스와이프, 스크롤, 결합된 `snapshot --screenshot`, 선택적 로컬 `--read hybrid` / `--som`을 지원합니다. | 브라우저/CDP 검사에는 네이티브 iOS 27+ 또는 Android를 사용합니다. | 로컬 무료, 계정 불필요, 모델 API 키 불필요, 텔레메트리 없음. |
 | 로컬 `vphone-cli` 3.x 가상 Apple 기기 | 전체 SIP가 활성화된 Apple Silicon Mac에서 Xcode 없이 동작하며, `phone devices`가 `~/.vphone/machines/*/vphone.sock`(및 Launchpad 소켓)에서 실행 중인 `vphone-cli` 3.x VM을 자동 탐색하거나 `--vphone-sock <path>` 또는 루프백 `--vphone-url http://127.0.0.1:<port>`(`VPHONE_API_TOKEN`)로 연결합니다. | `{ ref, seq }` ref, HID 터치, Unicode 입력, 하드웨어 키, FrontBoard URL 열기, PNG 스크린샷으로 네이티브 iOS 접근성 트리(`ui.tree`)를 읽습니다. | 브라우저/CDP 검사에는 실제 iOS 27+ 또는 Android를 사용합니다. | 로컬 무료, 계정 불필요, 모델 API 키 불필요, 텔레메트리 없음. |
 | Linux `x86sim` Simulator (선택적 외부 도구) | `x86_64` Linux에서 `X86SIM_BIN` 또는 `PATH`의 `x86sim`(또는 `--x86sim-bin`, 루프백 `--x86sim-url`, `--x86sim-sock`)으로 사용자가 설치한 `x86sim` 시뮬레이터(iOS, iPadOS, tvOS, watchOS, visionOS)를 자동 탐색하며 없으면 조용히 건너뜁니다. GPL 코드를 연결하거나 번들하지 않고 엄격하게 외부 프로세스로 호출합니다. | `{ ref, seq }` ref, 터치, TV 리모컨 및 Watch 크라운 키, 앱/URL 열기, PNG 스크린샷으로 시뮬레이터 접근성 트리를 읽습니다. | 브라우저/CDP 검사에는 실제 iOS 27+ 또는 Android를 사용합니다. | 로컬 무료, 계정 불필요, 모델 API 키 불필요, 텔레메트리 없음. |
@@ -229,7 +231,7 @@ ChatGPT, Perplexity, Claude Remote Connectors, 또는 Codex에서는 `https://mc
 
 ## 명령 레퍼런스
 
-`v0.7.5`에는 28개의 플랫 CLI 명령이 모두 포함됩니다:
+`v0.7.6`에는 28개의 플랫 CLI 명령이 모두 포함됩니다:
 
 | 명령 | 사용법 | 설명 |
 | --- | --- | --- |
