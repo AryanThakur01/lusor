@@ -12,7 +12,7 @@ bundle_id: com.apple.Preferences
 ## Both platforms
 - Reach a known page with `phone_goto`, naming each row by the words on screen. Routes differ by platform: `phone_goto({route: ["General", "About"]})` on iPhone, `phone_goto({route: ["About phone"]})` on Android.
 - `phone_scrape` reads a page without changing anything, and requires screenshots in `hybrid` or `screen` read mode. A tree-only session refuses `phone_scrape`, so use `phone_goto` and read the screen it returns.
-- Row names differ by maker and OS version. Some iOS 27 builds show `Appearance` while others show `Display & Brightness`, and Dark/Light appearance sits inside whichever page the screen shows. When a row is not on screen, read the screen or scroll the whole list before deciding it is missing. If `phone_goto` reports that a name is not on screen, its error lists the navigation rows that are there, so use one of those names instead of repeating the old one.
+- Row names differ by maker and OS version. Some iOS 27 builds show `Appearance` while others show `Display & Brightness`, and Dark/Light appearance sits inside whichever page the screen shows. When a row is not on screen, read the screen or scroll the whole list before deciding it is missing. If `phone_goto` reports that a name is not on screen and the error lists candidate rows, use the labels it shows instead of repeating the old one.
 - A switch's state is the answer to "is X on". Read it from the switch, not from the row's subtitle, and confirm it again after you toggle it.
 - Change only the setting the task names. Leave every other switch, slider and picker as it is.
 

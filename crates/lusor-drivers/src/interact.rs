@@ -1106,6 +1106,14 @@ pub trait InteractBackend {
         None
     }
 
+    /// Reads where the on-screen keyboard is right now, in screen pixels.
+    ///
+    /// Used to keep scrolls off the keys. Returns `None` when the keyboard is closed or the driver
+    /// cannot tell.
+    fn soft_keyboard_frame(&mut self) -> Option<Frame> {
+        None
+    }
+
     /// Taps the given coordinates.
     ///
     /// # Errors
@@ -5570,7 +5578,7 @@ mod tests {
         let mercari_style_xml = r#"<hierarchy rotation="0">
   <node class="androidx.coordinatorlayout.widget.CoordinatorLayout" package="com.example.market" enabled="true" bounds="[0,0][1080,2400]">
     <node class="android.widget.FrameLayout" resource-id="com.example.market:id/filter_sheet" package="com.example.market" drawing-order="2" clickable="true" enabled="true" bounds="[0,600][1080,2400]">
-      <node class="android.widget.Button" text="Sort by" package="com.example.market" drawing-order="1" clickable="true" enabled="true" bounds="[48,700][1032,840]" />
+      <node class="android.widget.Button" text="Sort by" package="com.example.market" drawing-order="1" clickable="true" enabled="true" bounds="[48,700][1032,900]" />
       <node class="android.widget.Button" text="Apply filters" package="com.example.market" drawing-order="2" clickable="true" enabled="true" bounds="[48,2100][1032,2240]" />
     </node>
     <node class="android.widget.FrameLayout" resource-id="com.example.market:id/results" package="com.example.market" drawing-order="1" enabled="true" bounds="[0,0][1080,2400]">
