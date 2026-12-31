@@ -35,6 +35,7 @@ bundle_id: com.google.ios.youtube
 - 왼쪽 하단: 채널 아바타, @handle, Subscribe 버튼, 그 아래 줄에 제목이나 캡션이 표시됩니다. 맨 아래 사운드 출처는 캡션이 아닙니다.
 - 오른쪽 레일(위에서 아래로): 좋아요 수가 붙은 엄지 위, Dislike, 댓글 수가 붙은 말풍선, Share, Remix 순입니다. 숫자 대신 "Like"나 "Comment"로 적힌 버튼은 표시된 수치가 없다는 뜻입니다.
 - 재생 중인 Short의 접근성 라벨은 비어 있거나 이전 상태일 수 있습니다. 현재 Short의 스크린샷에서 핸들, 캡션, 수치를 읽습니다.
+- Android에서는 Search 또는 Incognito에서 Short를 열거나, Short의 수치를 읽거나, 댓글이나 설명을 열기 전에 [references/android-shorts.ko.md](references/android-shorts.ko.md)를 읽습니다.
 
 ## 팝업 및 권한 확인
 - YouTube 로그인 프롬프트: 사용자 계정이 필요한 작업이 아니면 닫거나 "Not now"를 탭합니다. 계정이 필요하면 멈추고 사용자에게 확인합니다.
@@ -48,6 +49,7 @@ bundle_id: com.google.ios.youtube
 - [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md): Android의 검색 입력 주의사항, Search filters 드롭다운 정확 라벨, Sponsored 결과 처리, 채널 Videos 탭 정렬 안내입니다.
 - [references/android-description-and-player.ko.md](references/android-description-and-player.ko.md): Android의 설명 시트 고정 푸터 가림 현상, Chapters 및 Show transcript 접근, 자동 숨김 플레이어 컨트롤, Settings 시트 라벨, 미니 플레이어 제어 안내입니다.
 - [references/android-comments.ko.md](references/android-comments.ko.md): Android의 접힌 댓글 수 확인, Top 및 Newest 정렬, 이름 없는 답글 토글, 읽기 전용 시트 닫기 안내입니다.
+- [references/android-shorts.ko.md](references/android-shorts.ko.md): Android에서 Search 또는 Incognito로 Short 시작하기, 이름 없는 수치 읽기, 가려진 Next Video 컨트롤, 댓글 및 정확한 통계 안내입니다.
 
 ## 보고 전 확인
 화면에 표시된 수치 그대로(예: 1.2M views 또는 114,068 views) 해당 동영상 제목 또는 Short 핸들과 함께 보고합니다. 애니메이션 중인 시트 내부에서 하위 텍스트 노드가 접근성 설명과 다르면 안정화된 스크린샷 또는 전체 설명 라벨을 우선 사용합니다.
