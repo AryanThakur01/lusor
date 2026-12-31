@@ -9,7 +9,7 @@ author: Suyog9402
 
 # Snapchat (Android)
 
-Open `com.snapchat.android` (tested on `14.37.1.0`, Android 13). Launching Snapchat can land on the **Chat** tab rather than the **Camera** viewfinder, so always read the screen tree after opening to see which root tab is active.
+Open `com.snapchat.android` (tested on `14.37.1.0`, Android 13). Launching Snapchat can land on the **Camera** viewfinder or the **Chat** tab, so always read the screen tree after opening to see which root tab is active.
 
 ## Accessibility and targeting rules
 
@@ -24,14 +24,14 @@ Open `com.snapchat.android` (tested on `14.37.1.0`, Android 13). Launching Snapc
 - Camera controls include `Camera Capture`, `Memories`, `AI`, `Explore`, `Search`, `Notification`, `Add friends`, and the horizontal lens carousel (`lenses_camera_carousel_list_view`).
 - Tap `Explore` beside `Camera` to open **Lens Explorer** (`lenses_explorer_feed_recycler_view`).
 - Main Lens Explorer items expose numeric lens IDs and internal uppercase category keys (`OFFLINE_MODE`, `RECENT`, `FAVORITES`, `AR_BAR_DEFAULT`, `LE_HOLIDAY_BRANDED`, `LE_HOLIDAY_V2`, `LENS_CATEGORY_APPEARANCE`) rather than readable titles.
-- **Opening the search sheet inside Lens Explorer:** The Lens Explorer search button is an unlabeled `image` (`ImageView`) node with resource ID `com.snapchat.android:id/0_resource_name_obfuscated` and no text or content description (marked occluded by the full-screen overlay). Identify it structurally without hardcoded refs or coordinates by finding `com.snapchat.android:id/ar_bar_close_button_view` (bottom-left of the AR bar) and tapping the sibling `image` node immediately following it at the same vertical band on the far right of the AR bar (take a JSON snapshot to confirm both frames share the same top and height). Tapping it switches to **Trending Lenses**, which exposes `search-textfield`, `Cancel` (`dismiss-button`), and `lens-result-cell` items with readable lens names.
-- **Exit trap from Lens Search / Trending Lenses:** Pressing Back once only dismisses the soft keyboard. A second Back press does not close Lens Search, and tapping the occluded `ar_bar_close_button_view` while Lens Search is open also does nothing. Always tap `Cancel` (`dismiss-button`) first to return to Lens Explorer, and then press Back to restore the Camera viewfinder.
+- **Opening the search sheet inside Lens Explorer:** The Lens Explorer search button is an unlabeled `image` (`ImageView`) node with resource ID `com.snapchat.android:id/0_resource_name_obfuscated` and no text or content description (marked occluded by the full-screen overlay). Identify it structurally without hardcoded refs or coordinates by finding `com.snapchat.android:id/ar_bar_close_button_view` (bottom-left of the AR bar) and tapping the sibling `image` node immediately following it at the same vertical band on the far right of the AR bar (take a JSON snapshot to confirm both frames share the same top and height). Tapping it does not reliably open **Trending Lenses** on `14.37.1.0` (it can go to `camera_page`, and pressing Back from there can surface `lens_plus_upsell_modal_card`). Take a fresh snapshot and require `search-textfield` to be present before treating Lens Search as open (alongside `Cancel` (`dismiss-button`) and `lens-result-cell` items with readable lens names). If `lens_plus_upsell_modal_card` appears, stop and ask the user; never subscribe or purchase.
+- **Exit trap from Lens Search / Trending Lenses:** Apply these exit steps only when Lens Search actually opened (`search-textfield` confirmed). Pressing Back once only dismisses the soft keyboard. A second Back press does not close Lens Search, and tapping the occluded `ar_bar_close_button_view` while Lens Search is open also does nothing. Tap `Cancel` (`dismiss-button`) first to return to Lens Explorer, and then press Back to restore the Camera viewfinder.
 
 ## Spotlight (public short videos)
 
 - Tap the `Spotlight` tab ref in the bottom bar and allow a short settle pause before reading.
 - Active Spotlight overlays expose the creator text, sound label (`Original Sound ...`), optional caption, and right-rail engagement counts.
-- Swipe up to advance to the next video, then capture a fresh snapshot to verify the creator or sound label updated.
+- Swipe up to advance to the next video, then capture a fresh snapshot to verify the creator or sound label updated. A swipe can land on a sponsored ad (`sc_composer_ad_button` or `Ad`); do not tap it, swipe up again, and take a fresh snapshot.
 - Do not tap unlabeled Spotlight right-rail action buttons unless explicitly requested and confirmed by the user.
 
 ## Stories and public Discover
