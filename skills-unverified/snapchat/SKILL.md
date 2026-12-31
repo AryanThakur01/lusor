@@ -14,9 +14,9 @@ Open `com.snapchat.android` (tested on `14.37.1.0`, Android 13). Launching Snapc
 ## Accessibility and targeting rules
 
 - **Target bottom tabs by snapshot ref, not text:** The five bottom navigation tabs (`Map`, `Chat`, `Camera`, `Stories`, `Spotlight`) are exposed as `view` nodes with content descriptions, not `text` nodes. Text selectors fail with `not_found` (observed on `Camera`). Take a snapshot and tap the tab by its current ref (with sequence guard).
-- **Expect pervasive false occlusion markers:** Snapchat wraps foreground controls on Chat, Camera, Spotlight, Stories, and Search inside full-screen overlay containers, so snapshots mark active buttons and inputs as occluded even though taps and text entry still succeed on them.
+- **Do not rely on occlusion markers alone:** On Chat, Camera, Spotlight, Stories, and Search, snapshots often mark active controls as occluded even though taps or text entry still work. Some marked controls do not respond, so take a fresh snapshot after each action to confirm the result.
 - **Distinguish Story Viewer from the underlying feed:** When a full-screen Story or Discover viewer opens, the underlying Stories feed and bottom navigation stay in the accessibility tree underneath it with occlusion markers. Confirm you are in the viewer by checking for foreground viewer chrome (`chrome_profile_image_icon`, story title or timestamp, and `context_vertical_actions` controls) rather than relying on the presence of bottom tab labels.
-- **Unlabeled icons and obfuscated IDs:** Many interactive controls use `com.snapchat.android:id/0_resource_name_obfuscated`. Top-right Camera mode icons (`camera_mode_icon_image_view`), Spotlight right-rail action buttons (like, comment, share, bookmark), and the Lens Explorer search icon have no text or content description labels (a Snapchat accessibility quirk where the tree exposes only obfuscated resource IDs or counts).
+- **Unlabeled icons and obfuscated IDs:** Many interactive controls use `com.snapchat.android:id/0_resource_name_obfuscated`. Spotlight right-rail action buttons and the Lens Explorer search icon have no text or content description labels. Camera mode images (`camera_mode_icon_image_view`) are also unlabeled, but sibling `view` nodes carry labels such as `Flip Camera`, `Flash`, `Sounds`, `Hands-free`, and `More`.
 
 ## Camera and Lens Explorer
 
