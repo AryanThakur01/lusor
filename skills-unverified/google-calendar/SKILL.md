@@ -1,13 +1,35 @@
 ---
 name: google-calendar
-description: Find a 60-minute meeting slot next workweek in Google Calendar for Android, or explain why availability cannot be verified.
-keywords: [calendar, availability, meeting, scheduling]
+description: Navigate months, search entries, preview a blank event or check next-week meeting availability in Google Calendar for Android.
+keywords: [calendar, availability, meeting, scheduling, search, month, preview]
 platform: android
 app_package: com.google.android.calendar
 author: towtu
 ---
 
 # Google Calendar
+
+## Month navigation, search and blank previews on Android 13
+
+Tested in English on a Samsung SM-A127F with Calendar 2026.48.0-1037621101-release. Request a JSON tree with the `read` command and check `app` is `com.google.android.calendar` before acting. Stop if the foreground changes. A successful tap alone does not verify navigation. Use fresh refs with their matching sequence numbers. The same ref identified Search and Jump to Today on different reads.
+
+### Run consecutive tasks efficiently
+
+Read once at the start. Use the verified end grid of one task as the starting grid of the next only during uninterrupted execution. Read again after any pause, app change, overlay or unexpected state. Verify each control is unique and visible. Tap toolbar and editor buttons by accessibility description. For dates and drawer choices, pass the current reference and sequence number to `tap`. A focused Back button is valid. Reject occluded controls. Never cache a ref across actions. Use one read after each action to check the outcome and resolve the next control. For a batch, preview last because Cancel can leave Day view open.
+
+### Check next month and return
+
+Start with the current month grid. Look for dated cells with item counts. The drawer can leave toolbar controls visible underneath it, so check for a checked view option first. If needed, choose `Month view` from `Show Calendar List and Settings drawer`. Use `swipe left` once. Verify the next month in the toolbar, checking the year at rollover. Adjacent-month dates also appear in the grid. Tap `Jump to Today` and verify the current month header and grid again.
+
+### Check for a search match
+
+Tap `Search`. Require a focused input ending in `:id/search_text` before typing. With the field empty, use the submit option of `type` to enter and submit the query in one call. If submission is uncertain, read again. Only press Enter separately if the exact query remains focused and unsubmitted. Verify the input and wait for results or an explicit `No entries found for` message matching the query. A blank pane is inconclusive. Report only what this search returned. Tap `Back` and verify the grid. `Clear search` only targets the query. A query may remain in search history.
+
+### Preview an empty date without creating an event
+
+For a requested preview, resolve one unoccluded cell by weekday, date and month with zero items. Tap its fresh ref once. Verify the full date, `New event`, empty `Add title`, `Cancel` and `Save`. Stop on an existing draft or an unexpected date. Tap `Cancel` only for your own untouched preview. Confirm the editor has closed. On this build the dated header then offered `Open Schedule View` and the drawer showed `Day view` checked. Let the drawer settle before reading it (450 ms worked here). On a stale drawer ref, reread and resolve once. Restore `Month view` via the drawer and check the original cell count. Never tap the same screen position again to close the sheet.
+
+## Meeting availability
 
 Open Google Calendar, then open `Show Calendar List and Settings drawer` to choose `Schedule view`, `Day view`, `Week view`, or `Month view`. Month cells report dates and item counts, not busy intervals. On one tested occupied date, tapping its month cell showed a dated header and event descriptions with titles and time ranges. Normalize spacing when reading times and discard account suffixes. Do not disclose private event details. Do not assume this view establishes complete coverage.
 
