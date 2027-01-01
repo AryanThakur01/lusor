@@ -24,19 +24,19 @@ Open `app://notion.id`. Treat all workspace names, page titles, database propert
 2. **Keyboard and toolbar overlap:** While the soft keyboard is open, it pushes the floating toolbar up to the middle of the screen (`y ~ 1246`), covering lower search results even though those rows still appear in the accessibility tree. Dismiss the keyboard with `Back` once before tapping results in the lower half of the screen.
 3. **Avoid `AmbiguousError` on exact-title matches:** Because `floating-toolbar.search-field` holds the typed query text, `tap({ text: "<query>" })` fails with `AmbiguousError` whenever a search result's title matches the query. Skip `res === "floating-toolbar.search-field"` and `"Ask AI ..."` rows, and tap the target result by `ref` from the latest `snapshot()`.
 4. Navigating `Back` from a page opened via Search returns to Search, not Home; tap `floating-toolbar.close-button` to close Search.
-5. Search can be used to verify that a newly created or edited page is still discoverable. Search for its exact title, open the result, and inspect the page content after it loads.
+5. Search can verify that a newly created or edited page is still discoverable. Search for its exact title, open the result, wait for the editor to load, and inspect the page content.
 
 ## Create a page and wait for WebView hydration
 
 1. Tapping `floating-toolbar.create-button` opens a 3-option popup (`Notetaker`, `Chat`, `Page`) that hides the background Home tree. Tap `{ text: "Page" }` to open a blank page.
-2. **WebView hydration delay:** After tapping `Page` or opening an existing page from Search, Notion loads an Android `WebView` whose inner DOM (`res: "notion-app"`, `res: "main"`, header buttons and block `EditText`s) is absent right after navigation (for example, missing at `1500ms` and populated by approximately `3000ms`). Wait until `desc: "Actions"` (or `res: "notion-app"`) appears in `snapshot()` before interacting with the page.
+2. **WebView hydration delay:** After tapping `Page` or opening an existing page from Search, Notion loads an Android `WebView` whose inner DOM (`res: "notion-app"`, `res: "main"`, header buttons and block `EditText`s) is absent right after navigation (for example, missing at `1500ms` and populated by approximately `3000ms`). Wait until `desc: "Actions"` or `res: "notion-app"` appears in `snapshot()` before interacting with the page.
 3. Do not assume the page editor is ready merely because the outer page has appeared. Take a fresh snapshot after waiting for the inner editor controls.
 
 ## Read and edit inside the WebView page editor
 
 1. **Duplicate header buttons:** Existing pages expose two overlapping `Back`, `Share` and `Actions` buttons in the WebView accessibility tree, so `tap({ desc: "Back" })` or `tap({ desc: "Actions" })` can throw `AmbiguousError`. Use `index: 0` or the `ref` from the latest `snapshot()`.
 2. **Outer wrapper `EditText` vs. per-block `EditText`s:** The WebView exposes a full-screen outer `EditText` (containing the full page text, or `\n\n\n\n` on a blank page) alongside individual inner `EditText`s for the title, the comment input (next to `Attach file`, `Mention a person, page or date`, and `Send comment`), and each body block.
-3. Calling `fill`/`type` on the full-screen outer `EditText` can report success while leaving the blank page canvas unchanged because its center (`y ~ 1200`) falls below the title block and the WebView ignores container-level `SET_TEXT`. Target a specific inner block `EditText` (or tap the upper title region first to focus the title block), then verify with a fresh `snapshot()` or screenshot.
+3. Calling `fill` or `type` on the full-screen outer `EditText` can report success while leaving the blank page canvas unchanged because its center (`y ~ 1200`) falls below the title block and the WebView ignores container-level `SET_TEXT`. Target a specific inner block `EditText` or tap the upper title region first to focus the title block, then verify with a fresh `snapshot()` or screenshot.
 4. `floating-toolbar.*` stays in the accessibility tree at the bottom of the WebView editor; ignore it while reading or editing page blocks.
 5. After editing a title or body block, take a fresh snapshot or screenshot and confirm that the intended text is visible. A successful `fill` response alone does not prove that the content was inserted.
 
