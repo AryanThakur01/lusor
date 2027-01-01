@@ -1,6 +1,6 @@
 ---
 name: youtube
-description: Android와 iPhone용 YouTube 앱에서 동영상, 채널, 설명, 댓글, 플레이어 설정, Shorts 상세 정보를 검색하고 읽습니다. 동영상이나 채널 찾기, 검색 필터 적용, 제목·조회수·좋아요·업로드 날짜·챕터·스크립트·댓글 읽기, 플레이어 화질·재생 속도 확인, Shorts 탐색, 구독 목록 확인에 사용합니다.
+description: Android와 iPhone용 YouTube 앱에서 동영상, 채널, 설명, 댓글, 플레이어 설정, Shorts 상세 정보를 검색하고 읽습니다. 동영상이나 채널, 제작자 재생목록 찾기, 검색 필터 적용, 제목·조회수·좋아요·업로드 날짜·챕터·스크립트·댓글 읽기, 플레이어 화질·재생 속도 확인, Shorts 탐색, 구독 목록 확인에 사용합니다.
 keywords: [youtube, video, shorts, channel, subscribe, subscriptions, views, likes, comments, chapters, transcript, search filters, playlist, search youtube, 유튜브, 동영상, 쇼츠, 채널, 구독, 조회수, 댓글, 챕터, 스크립트, 검색 필터]
 platform: [android, ios]
 app_package: com.google.android.youtube
@@ -13,7 +13,7 @@ bundle_id: com.google.ios.youtube
 - Android에서는 `phone_open({app: "com.google.android.youtube"})`, iPhone에서는 `phone_open({app: "com.google.ios.youtube"})`로 앱을 엽니다.
 - 하단 바에는 Home, Shorts, Create 버튼(+), Subscriptions, You가 있습니다. 위치가 아니라 라벨로 탭을 선택합니다.
 - 검색은 오른쪽 상단의 돋보기 아이콘입니다. 검색어를 입력하고 Enter를 누릅니다.
-- Android에서 검색 필터를 적용하거나, Sponsored 결과를 건너뛰거나, 채널의 Videos 탭을 정렬하기 전에 [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md)를 읽습니다.
+- Android에서 검색 필터를 적용하거나, Sponsored 결과를 건너뛰거나, 채널의 Videos 탭을 정렬하거나, 제작자 재생목록의 내용을 확인하기 전에 [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md)를 읽습니다.
 - You 탭에는 시청 기록, 재생목록, Watch later, 계정 전환기가 있습니다.
 
 ## 동영상 시청
@@ -46,7 +46,7 @@ bundle_id: com.google.ios.youtube
 - 좋아요, 싫어요, 구독, 알림 켜기, 댓글 작성, 답글, 공유, 저장, 재생·계정 설정 변경을 수행하기 전에 반드시 사용자에게 확인합니다.
 
 ## 참고 가이드
-- [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md): Android의 검색 입력 주의사항, Search filters 드롭다운 정확 라벨, Sponsored 결과 처리, 채널 Videos 탭 정렬 안내입니다.
+- [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md): Android의 검색 입력 주의사항, Search filters 드롭다운 정확 라벨, Sponsored 결과 처리, 채널 정렬 및 재생목록 확인 안내입니다.
 - [references/android-description-and-player.ko.md](references/android-description-and-player.ko.md): Android의 설명 시트 고정 푸터 가림 현상, Chapters 및 Show transcript 접근, 자동 숨김 플레이어 컨트롤, Settings 시트 라벨, 미니 플레이어 제어 안내입니다.
 - [references/android-comments.ko.md](references/android-comments.ko.md): Android의 접힌 댓글 수 확인, Top 및 Newest 정렬, 이름 없는 답글 토글, 읽기 전용 시트 닫기 안내입니다.
 - [references/android-shorts.ko.md](references/android-shorts.ko.md): Android에서 Search 또는 Incognito로 Short 시작하기, 이름 없는 수치 읽기, 가려진 Next Video 컨트롤, 댓글 및 정확한 통계 안내입니다.
