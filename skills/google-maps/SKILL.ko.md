@@ -50,10 +50,13 @@ bundle_id: com.google.Maps
 
 ## 참고 가이드
 - [Android 특이 동작: 가려짐, 저장 로그인 게이트](references/android-quirks.ko.md): 평가 중 확인한 Android 전용 주의사항입니다.
+- [구형 Android 레이아웃과 느린 화면 복구](references/android-old-layout-recovery.ko.md): 검색 힌트를 선택하지 못하거나, 화면 전환이 트리를 방해하거나, Reviews가 다른 탭 뒤에 숨겨져 있거나, 다중 경유지 거리를 확인해야 할 때 읽습니다.
 - [Android에서 리뷰 읽기](references/android-reviews.ko.md): 한 장소의 리뷰 안에서 검색하거나 정렬하거나 주제를 바꾸기 전에 읽습니다. 이전 주제가 정렬을 바꿔도 남아 있을 수 있습니다.
 - [Android 휠체어 접근성 확인](references/wheelchair-access.ko.md): 장소를 비교할 때 출입구, 주차장, 화장실의 휠체어 접근성을 확인하는 방법입니다.
 - [references/filters-and-layers.ko.md](references/filters-and-layers.ko.md): Layers 시트, Explore 칩, 카테고리 필터 칩, 전체 Filters 시트 안내입니다.
 - [references/directions-and-routes.ko.md](references/directions-and-routes.ko.md): 장소 시트, Directions 컨트롤, 이동 수단, 계산된 경로 화면 안내입니다.
+- [references/android-stops-along-route.ko.md](references/android-stops-along-route.ko.md): Android에서 가는 길에 주유소, 음식점 또는 다른 경유지를 찾고, 경유지를 주행 순서대로 정리하며, 늘어나는 시간을 보고합니다.
+- [references/android-transit-timing-and-options.ko.md](references/android-transit-timing-and-options.ko.md): Android에서 대중교통 경로 선호, 선호 모드, 출발·도착·마지막 운행 시간을 선택기 제어와 다시 읽기 확인과 함께 변경합니다.
 
 ## 보고 전 확인
 화면에 표시된 그대로 장소 이름과 함께 읽은 값(평점, 리뷰 수, 카테고리, 영업 상태, 영업시간)을 보고합니다.

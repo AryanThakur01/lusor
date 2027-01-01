@@ -51,12 +51,15 @@ bundle_id: com.google.Maps
 
 ## Reference guides
 - [Android quirks: occlusion, save sign-in gate](references/android-quirks.md): Android-specific watchouts observed during evaluation.
+- [Older Android layout and slow screen recovery](references/android-old-layout-recovery.md): read when a search hint fails selection, a screen transition interrupts the tree, Reviews is hidden behind tabs, or multi-stop distance needs verification.
 - [Read reviews on Android](references/android-reviews.md) before searching inside one place's reviews, sorting them or changing topics. A previous topic can stay active across sorts.
 - [Wheelchair access on Android](references/wheelchair-access.md) explains how to check entrances, parking and toilets when comparing venues.
 - [references/android-filters-and-layers.md](references/android-filters-and-layers.md): read this on Android before you filter a search, report a filtered result or change map layers.
 - [references/filters-and-layers.md](references/filters-and-layers.md): on iPhone, the layers sheet, Explore chips, category filter chips and the full Filters sheet.
 - [references/directions-and-routes.md](references/directions-and-routes.md): the place sheet, directions controls, travel modes and the computed route screen.
+- [references/android-stops-along-route.md](references/android-stops-along-route.md): on Android, find fuel, food or another stop on the way, put stops in driving order and report the added time.
 - [references/android-directions.md](references/android-directions.md): directions on Android, with route links, saved route options, transit times and stops.
+- [references/android-transit-timing-and-options.md](references/android-transit-timing-and-options.md): on Android, change transit route preference, preferred modes, and depart, arrive or last available time, with picker controls and readback checks.
 
 ## Before reporting
 Report the place name with each value you read: rating, review count, category, status and hours as the screen shows them.
