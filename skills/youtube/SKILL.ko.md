@@ -13,7 +13,7 @@ bundle_id: com.google.ios.youtube
 - Android에서는 `phone_open({app: "com.google.android.youtube"})`, iPhone에서는 `phone_open({app: "com.google.ios.youtube"})`로 앱을 엽니다.
 - 하단 바에는 Home, Shorts, Create 버튼(+), Subscriptions, You가 있습니다. 최신 Android 16 빌드(YouTube 21.51.370)에서는 하단 바에 4개 탭(Home, Shorts, Create, You)이 표시되고 Subscriptions는 상단 가로 바의 "Subs"로 이동합니다. 위치가 아니라 라벨로 탭을 선택합니다.
 - 검색은 오른쪽 상단의 돋보기 아이콘입니다. 검색어를 입력하고 Enter를 누릅니다.
-- Android에서 검색 필터를 적용하거나, Sponsored 결과를 건너뛰거나, 채널의 Videos 탭을 정렬하거나, 제작자 재생목록의 내용을 확인하기 전에 [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md)를 읽습니다.
+- Android에서는 태블릿의 Filter 버튼과 읽기 전용 재생목록 메뉴 확인 방법을 위해, 그리고 검색 필터를 적용하거나, Sponsored 결과를 건너뛰거나, 채널의 Videos 탭을 정렬하거나, 제작자 재생목록의 내용을 확인하기 전에 [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md)를 읽습니다.
 - iPhone에서 4개 탭 피벗 바, Apply 버튼이 없는 전체 화면 Search filters, 입력 후 공백 누락 검증, 일시적인 접근성 라벨 저하를 확인하기 전에 [references/ios-search-and-filters.ko.md](references/ios-search-and-filters.ko.md)를 읽습니다.
 - You 탭에는 시청 기록, 재생목록, Watch later, 계정 전환기가 있습니다.
 

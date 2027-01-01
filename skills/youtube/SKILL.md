@@ -13,7 +13,7 @@ bundle_id: com.google.ios.youtube
 - Open it with `phone_open({app: "com.google.android.youtube"})` on Android or `phone_open({app: "com.google.ios.youtube"})` on iPhone.
 - The bottom bar holds Home, Shorts, the Create button (+), Subscriptions and You. On newer Android 16 builds (YouTube 21.51.370), the bottom bar shows four tabs (Home, Shorts, Create and You) and Subscriptions moves to the top horizontal bar as "Subs". Pick tabs by label, not position.
 - Search is the magnifying glass at the top right. Type the query and press Enter.
-- On Android, read [references/android-search-and-filters.md](references/android-search-and-filters.md) before applying Search filters, skipping Sponsored results, sorting a channel's Videos tab or checking the contents of a creator playlist.
+- On Android, read [references/android-search-and-filters.md](references/android-search-and-filters.md) for the tablet Filter button and read-only playlist menu checks, and before applying Search filters, skipping Sponsored results, sorting a channel's Videos tab or checking the contents of a creator playlist.
 - On iPhone, read [references/ios-search-and-filters.md](references/ios-search-and-filters.md) for the four-tab pivot bar, full-screen Search filters (no Apply button), space-drop verification after typing, and transient accessibility label degradation.
 - You holds the history, playlists, Watch later and the account switcher.
 
