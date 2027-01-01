@@ -1,11 +1,17 @@
 ---
 name: apple-reminders
-description: Add one reminder to a named private list in Apple Reminders on iPhone, with or without a due date and time, or reschedule an existing one. Use for exact due times and safe retries.
-keywords: [reminders, ios, list, task, duplicate, due, date, time, reschedule]
+description: Use Apple Reminders on iPhone to create a list, add one reminder to a named private list with or without a due date and time, reschedule it, mark it complete or set its priority. Use for exact due times, safe retries and checking the result.
+keywords: [reminders, ios, list, new list, task, duplicate, due, date, time, reschedule, complete, completed, priority]
 platform: ios
 bundle_id: com.apple.reminders
 author: zenthiccc
 ---
+
+# First launch
+
+A fresh install opens on the `Reminders` list under a `Welcome to Reminders` sheet. Tap `Continue`. An `Enable iCloud Syncing?` alert can follow: tap `Not Now` unless the user asked about iCloud, and never tap `Go to Settings`. Lists can also show a `Sync Reminders with iCloud` card; leave it alone. Tap `Back` to reach Lists.
+
+After typing, the keyboard switches from capitals to small letters a moment later, which changes the screen `seq`. A ref from a snapshot taken right after typing then fails with `stale_ref`. Wait about a second and take a fresh snapshot before tapping `Done`.
 
 # Add one reminder
 
@@ -30,3 +36,28 @@ Resolve the request to one calendar date, plus a time with AM or PM if given. As
 6. Tap `Done` on the sheet. If the list is still in edit mode, tap its `Done` too. Verify exactly one row with this title and the intended date and time.
 
 If `Cancel` was used, `Discard Changes` drops only the details. A new reminder stays in the list without a date. Reopen that row and finish it instead of adding another.
+
+# Create a list
+
+Use only for an explicit request to create a list.
+
+1. On Lists, look under `My Lists` for a row with the exact name, ignoring its count suffix. If one exists, report it and stop.
+2. Tap `Add List` at the top left. Wait for the `New List` sheet with a focused `List Name` field. Its `Done` stays disabled while the name is empty.
+3. Type the name, take a fresh snapshot and check the `List Name` value. Change the colour only if asked.
+4. Tap `Done` once. The app opens the new empty list instead of going back to Lists, and the heading is the new name. Tap `Back` and confirm exactly one row with that name under `My Lists`.
+
+# Complete a reminder
+
+Use only when the user asked to complete that reminder. Stop for shared lists and repeating reminders.
+
+1. Open the list and find the row by its full title. Its label ends in `Incomplete`. If several rows match, ask which one.
+2. Tap that row's `Circle` button once. The row reads `Completed` and the button becomes `Circle with a filled inset`, then within a few seconds the row leaves the list. A list with nothing left reads `All Reminders Completed`. Tap only once, and read fresh state before any other action on that row.
+3. To verify, go `Back` to Lists and open `Completed`. The row reads the title, `Completed`, `in` and the list name, and the completion time. Never tap `Clear` there; it removes completed reminders.
+
+# Set priority
+
+On the iOS 27.0 simulator with local lists, the `Details` sheet has `Date`, `Time`, `List`, `Priority` and `Location` and no `Flag` switch, and Lists shows no `Flagged` list. Do not scroll looking for one. If the user asks for a flag, say so and ask before using priority instead.
+
+1. Open `Details` with `Edit Details` as in the due date section. Tap the `Priority` row. A menu opens with `None`, `Low`, `Medium` and `High`; tap the requested one.
+2. Check that the `Priority` row now shows the new value, then tap `Done` on the sheet. It closes straight to the list.
+3. Verify the row label ends in the level followed by `priority`, such as `High priority`, and the row shows `!!!` for High or `!!` for Medium before the title.
