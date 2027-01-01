@@ -77,3 +77,75 @@ Observed on `sdk_gphone64_x86_64` with Google Calendar `2024.13.0-620698557-rele
 - For a weekly draft, tap `Does not repeat`, choose `Every week`, and verify that the editor shows `Every week`. Stop before `Save` unless the user has explicitly authorized saving. To clean up only a draft created for this exercise, tap the editor's `Cancel` button by a fresh ref, then `Discard` in the `Discard this event?` dialog. A text-label tap on `Cancel` returned `not_found` in the baseline. Never discard a pre-existing draft.
 - Use `Show Calendar List and Settings drawer` to select Schedule, Day, or Week. In Week view, a week spanning two months may show the preceding month in the collapsed header. For a nearby future date, swipe left one week at a time, verify the visible date headers, then tap the desired day header. This reached a future date when a screenshot of the expanded header picker was black. The header picker's day numbers were also absent from both `snapshot` and a raw Android UI dump in another run. If a usable screenshot is available, visual selection is another option; verify the resulting date in a fresh snapshot. Use `Jump to Today` to return.
 - After a screen transition, take a fresh snapshot before tapping an element ref. Two baseline attempts returned `stale_ref` after the screen changed. For safe navigation, refresh the snapshot and select the intended control again. In the drawer, the Week ref shifted repeatedly even after refresh; tapping its uniquely visible text label succeeded. Use a unique label when refs keep changing. Do not retry a save automatically.
+
+## RMX3868 real-phone evaluation (phone-cli 0.7.7)
+
+Tested on a real RMX3868 running Android 16 over USB ADB.
+
+### Adaptive element targeting
+- Explicitly open com.google.android.calendar at the beginning of the task, even if Calendar is already visible.
+- Read the screen after opening Calendar and verify that the expected app is active before interacting.
+- If an app interaction is refused, do not repeatedly tap or swipe. Inspect the reported restriction and use the supported app launch action when appropriate.
+- Respect all app restrictions and human confirmation requirements. Never bypass a safety gate.
+- Read the current screen before selecting a control. Element references can change even when the visible dialog appears unchanged.
+- On a stale_ref error, refresh the screen and resolve the intended control by its semantic label. Never reuse an old reference blindly.
+- If references remain unstable during safe navigation, use a unique visible text selector. Verify the resulting screen immediately.
+- Weekly recurrence selection succeeded using the visible text Every week after repeated stale reference errors.
+- Text targeting may fail for accessibility-labelled icon buttons such as Cancel. Refresh the screen and use the current accessibility reference instead.
+- Ignore background elements marked as occluded while an editor or modal is open.
+- Never retry Save blindly or use fallback targeting to bypass permission gates.
+
+### Navigate to a date
+
+1. Open the month selector from the calendar header.
+2. Verify the displayed year and select the requested month.
+3. Inspect the requested date and its item count.
+4. Avoid tapping an empty date for a read-only query when the visible information is sufficient. Tapping it can open an event editor.
+5. If a blank editor opens accidentally, cancel only the editor opened by the current task.
+6. Use Jump to Today when the task requires returning to the current date.
+
+Date item counts alone do not establish meeting availability.
+
+### Search for an existing event
+
+1. Open Search from the calendar toolbar.
+2. Inspect the search input. If it is already focused, enter the requested query.
+3. Wait for results to populate. A separate submission action may not be necessary.
+4. Match the requested event title and date. Do not assume the first result is correct.
+5. Open the matching event and verify its title, date and calendar.
+6. Close the event details without modifying the event.
+7. If system Back only dismisses the keyboard, use the search screen's Back control to return to Calendar.
+
+Do not disclose unrelated private events or account details.
+
+### Prepare an event draft
+
+1. Open Creation menu and select Event.
+2. Inspect the title input and enter the requested title when focused.
+3. Open the start date picker, select the requested date and confirm.
+4. Inspect both dates before changing the end date. Calendar may automatically adjust the end date.
+5. Open the start time picker and change only the required hour, minute and AM or PM values.
+6. Verify both start and end times. Calendar may preserve the existing event duration automatically.
+7. Dismiss the keyboard and swipe upward within the editor to reveal additional fields.
+8. Enter the requested description if applicable and verify the resulting text.
+9. Verify title, date, start time, end time, time zone, recurrence and calendar before presenting the draft.
+
+Do not save, invite guests or add conferencing without explicit user approval. Stop if any required field cannot be verified.
+
+### Configure weekly recurrence
+
+1. Prepare the event title, date and time using the event draft workflow.
+2. Dismiss the keyboard and reveal the recurrence setting.
+3. Open Does not repeat using its current interactive control.
+4. Select Every week from the recurrence dialog.
+5. If repeated stale references prevent selection, target the unique visible text Every week.
+6. Read the editor again and verify that Every week is displayed.
+7. Present the configured draft for approval before saving.
+
+Do not infer that other recurrence patterns work identically without inspecting their controls.
+
+### Safe draft cleanup
+
+For a test draft created by the current task, select Cancel and inspect the confirmation dialog. Select Discard only after confirming that it refers to the test draft. Verify that Calendar returns to its normal view.
+
+Never discard an unrelated existing draft or delete an existing event without explicit authorization.
