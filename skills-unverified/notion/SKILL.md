@@ -1,6 +1,5 @@
 ---
 name: notion
-description: ...
 description: Navigate, search, read, create and manage pages in Notion on Android across native Home/Search chrome and WebView page editors, including safe editing, persistence verification, checklist handling and loading recovery.
 keywords: [notion, notes, workspace, page, search, blocks, webview, docs, checklist, persistence]
 platform: android
