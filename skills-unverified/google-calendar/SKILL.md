@@ -144,6 +144,18 @@ Do not save, invite guests or add conferencing without explicit user approval. S
 
 Do not infer that other recurrence patterns work identically without inspecting their controls.
 
+### Check an event across midnight and configure reminders
+
+Tested on an Infinix HOT 60 Pro+ with Android 16 and Calendar 2026.48.0. Use this flow for unsaved timed drafts.
+
+1. Set the start date and time first. Read both date rows again. In the test, setting December 31 to 11:30 PM moved the end to January 1 at 1:00 AM.
+2. Open the end time and switch to text input if needed. Enter the minute value and verify the hour and checked AM or PM option. Confirm the picker, then read the end date and time. For 1:15 AM on January 1, the tested duration was 105 minutes.
+3. If the end date is wrong, open its date picker and select the requested date. Verify both rows again. Stop if the date or time zone is ambiguous.
+4. Reveal the notification rows by swiping up within the editor. Tap Add notification and select the requested interval. Repeat for each additional interval. In the test, 1 hour before and 15 minutes before were available.
+5. To remove an unwanted default in your own draft, match its label to the Remove notification button on the same row. Check the remaining labels after removal. Do not remove reminders from an existing event without authorization.
+6. After a picker closes, read the editor again before targeting another field. If a reference is stale, resolve the control from a fresh snapshot. If the title is offscreen, scroll toward the top of the editor. Press Back to dismiss the keyboard only after confirming it is visible.
+7. Verify the title, both dates and times, recurrence and reminder labels. Leave the draft unsaved unless the user explicitly authorizes saving.
+
 ### Safe draft cleanup
 
 For a test draft created by the current task, select Cancel and inspect the confirmation dialog. Select Discard only after confirming that it refers to the test draft. Verify that Calendar returns to its normal view.
