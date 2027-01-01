@@ -23,6 +23,7 @@ bundle_id: com.google.ios.youtube
 - 동영상을 한 번 탭하면 컨트롤이 나타납니다. 중앙에 재생/일시정지, 하단에 탐색 막대와 시간, 오른쪽 하단에 전체 화면, 화질·속도·자막용 설정 톱니바퀴(Android에서는 "More options" 라벨)가 표시됩니다. 컨트롤은 몇 초 뒤 다시 숨겨집니다.
 - 플레이어를 아래로 스와이프하면 미니 플레이어로 축소됩니다. 미니 플레이어를 탭하면 다시 열리고, "Close minimized player" (X)를 탭하면 닫힙니다.
 - Android에서 설명 시트를 펼치거나 Chapters, Show transcript를 열거나 자동으로 숨겨지는 플레이어 Settings 시트를 열기 전에 [references/android-description-and-player.ko.md](references/android-description-and-player.ko.md)를 읽습니다.
+- Android에서 접근성 출력이 화면과 다를 때 콜드 CLI 복구, 검증된 미디어 키 재생, 라벨이 없는 챕터 선택, 스크림 가림, 채널 탭 및 스크립트 탐색에 [references/android-cli-reliability.ko.md](references/android-cli-reliability.ko.md)를 사용합니다.
 - Android에서 댓글을 정렬하거나 답글 스레드를 펼치기 전에 [references/android-comments.ko.md](references/android-comments.ko.md)를 읽습니다.
 
 ## 광고
@@ -48,6 +49,7 @@ bundle_id: com.google.ios.youtube
 ## 참고 가이드
 - [references/android-search-and-filters.ko.md](references/android-search-and-filters.ko.md): Android의 검색 입력 주의사항, Search filters 드롭다운 정확 라벨, Sponsored 결과 처리, 채널 정렬 및 재생목록 확인 안내입니다.
 - [references/android-description-and-player.ko.md](references/android-description-and-player.ko.md): Android의 설명 시트 고정 푸터 가림 현상, Chapters 및 Show transcript 접근, 자동 숨김 플레이어 컨트롤, Settings 시트 라벨, 미니 플레이어 제어 안내입니다.
+- [references/android-cli-reliability.ko.md](references/android-cli-reliability.ko.md): 라이브 선택자, 전체 스냅샷, 광고를 고려한 재생 검증, 보이지만 라벨이 없는 챕터 행, 명시적 패널 닫기, 읽기 전용 채널 탐색에 관한 Android 에뮬레이터 및 실제 기기 결과입니다.
 - [references/android-comments.ko.md](references/android-comments.ko.md): Android의 접힌 댓글 수 확인, Top 및 Newest 정렬, 이름 없는 답글 토글, 읽기 전용 시트 닫기 안내입니다.
 - [references/android-shorts.ko.md](references/android-shorts.ko.md): Android에서 Search 또는 Incognito로 Short 시작하기, 이름 없는 수치 읽기, 가려진 Next Video 컨트롤, 댓글 및 정확한 통계 안내입니다.
 
