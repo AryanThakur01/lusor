@@ -186,7 +186,7 @@ phone mcp --screenshot-dir ./screenshots
 
 - `phone_devices`, `phone_doctor`(읽기 전용 워크스페이스 기기 탐색 및 연결 준비 상태 점검)
 - `phone_snapshot`, `phone_screenshot`(화면 검사; `phone_snapshot`은 후속 ref 동작을 위해 대기 상태 `session_id`와 함께 `seq` 및 `e0..eN` ref를 부여)
-- `phone_tap`, `phone_type`, `phone_swipe`, `phone_scroll`, `phone_press`, `phone_open`(`stale_ref` 복구를 지원하는 단계별 동작)
+- `phone_tap`, `phone_type`, `phone_swipe`, `phone_scroll`, `phone_press`, `phone_open`(단계별 동작; ref를 대상으로 하는 `phone_tap`과 `phone_type`에서 `stale_ref`가 발생하면 동작이 실행되지 않고, 새로 고침에 성공하면 새 `screen`을 반환하거나, `screen`이 포함되지 않은 경우 반환된 `session_id`로 `phone_snapshot`을 호출하도록 클라이언트에 지시합니다)
 
 화면에 네이티브 접근성 트리가 없으면 Lusor의 호스팅 AI 비전 서비스(Lusor, Inc. 운영)가 스크린샷을 레이블이 있는 UI 요소로 파싱합니다.
 

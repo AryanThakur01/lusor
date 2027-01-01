@@ -186,7 +186,7 @@ phone mcp --screenshot-dir ./screenshots
 
 - `phone_devices`、`phone_doctor`（只读的工作区设备发现与连接就绪检查）
 - `phone_snapshot`、`phone_screenshot`（屏幕检查；`phone_snapshot` 会标记 `seq` 和 `e0..eN` 引用，并保留一个处于等待状态的 `session_id` 供后续引用操作使用）
-- `phone_tap`、`phone_type`、`phone_swipe`、`phone_scroll`、`phone_press`、`phone_open`（带 `stale_ref` 恢复的分步操作）
+- `phone_tap`、`phone_type`、`phone_swipe`、`phone_scroll`、`phone_press`、`phone_open`（分步操作；当以 ref 为目标的 `phone_tap` 和 `phone_type` 遇到 `stale_ref` 时，该操作不会执行：刷新成功时返回新的 `screen`，如果未包含 `screen`，则指示客户端使用返回的 `session_id` 调用 `phone_snapshot`）
 
 当屏幕缺少原生无障碍树时，Lusor 的托管 AI 视觉服务（由 Lusor, Inc. 运营）会将截图解析为带标签的 UI 元素。
 

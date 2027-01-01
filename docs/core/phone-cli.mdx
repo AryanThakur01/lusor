@@ -186,7 +186,7 @@ Hosted remote MCP exposes 10 deterministic `phone_*` tools over authenticated Lu
 
 - `phone_devices`, `phone_doctor` (read-only workspace device discovery and connection readiness checks)
 - `phone_snapshot`, `phone_screenshot` (screen inspection; `phone_snapshot` stamps `seq` and `e0..eN` refs with a parked `session_id` for follow-up ref actions)
-- `phone_tap`, `phone_type`, `phone_swipe`, `phone_scroll`, `phone_press`, `phone_open` (step-by-step actions with `stale_ref` recovery)
+- `phone_tap`, `phone_type`, `phone_swipe`, `phone_scroll`, `phone_press`, `phone_open` (step-by-step actions; on `stale_ref` for ref-targeted `phone_tap` and `phone_type`, the action does not run and returns a fresh `screen` when refresh succeeds, or instructs the client to call `phone_snapshot` with the returned `session_id` when no `screen` is included)
 
 When a screen lacks a native accessibility tree, Lusor's hosted AI vision service (operated by Lusor, Inc.) parses the screenshot into labeled UI elements.
 
