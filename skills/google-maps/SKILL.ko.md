@@ -53,9 +53,11 @@ bundle_id: com.google.Maps
 - [구형 Android 레이아웃과 느린 화면 복구](references/android-old-layout-recovery.ko.md): 검색 힌트를 선택하지 못하거나, 화면 전환이 트리를 방해하거나, Reviews가 다른 탭 뒤에 숨겨져 있거나, 다중 경유지 거리를 확인해야 할 때 읽습니다.
 - [Android에서 리뷰 읽기](references/android-reviews.ko.md): 한 장소의 리뷰 안에서 검색하거나 정렬하거나 주제를 바꾸기 전에 읽습니다. 이전 주제가 정렬을 바꿔도 남아 있을 수 있습니다.
 - [Android 휠체어 접근성 확인](references/wheelchair-access.ko.md): 장소를 비교할 때 출입구, 주차장, 화장실의 휠체어 접근성을 확인하는 방법입니다.
+- [references/android-filters-and-layers.ko.md](references/android-filters-and-layers.ko.md): Android에서 검색을 필터링하거나, 필터링된 결과를 보고하거나, 지도 레이어를 변경하기 전에 읽습니다.
 - [references/filters-and-layers.ko.md](references/filters-and-layers.ko.md): Layers 시트, Explore 칩, 카테고리 필터 칩, 전체 Filters 시트 안내입니다.
 - [references/directions-and-routes.ko.md](references/directions-and-routes.ko.md): 장소 시트, Directions 컨트롤, 이동 수단, 계산된 경로 화면 안내입니다.
 - [references/android-stops-along-route.ko.md](references/android-stops-along-route.ko.md): Android에서 가는 길에 주유소, 음식점 또는 다른 경유지를 찾고, 경유지를 주행 순서대로 정리하며, 늘어나는 시간을 보고합니다.
+- [references/android-route-identity.ko.md](references/android-route-identity.ko.md): Android에서 같은 소요 시간의 운전 대안, 혼합 모드 라벨, 반환 경로를 구분하고 확인합니다.
 - [references/android-transit-timing-and-options.ko.md](references/android-transit-timing-and-options.ko.md): Android에서 대중교통 경로 선호, 선호 모드, 출발·도착·마지막 운행 시간을 선택기 제어와 다시 읽기 확인과 함께 변경합니다.
 
 ## 보고 전 확인
