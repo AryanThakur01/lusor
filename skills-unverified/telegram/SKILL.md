@@ -114,7 +114,7 @@ The Settings tab lists Account, Chat Settings, Privacy & Security, Notifications
 ## Before reporting
 Report each message with the chat or channel it came from and the time as the screen shows it. Give counts exactly as displayed, for example "8.8M subscribers" or "1 of 430".
 
-## Verified findings — Samsung Galaxy A36 (Android 14) via phone-cli Wireless Debugging
+## Verified findings: Samsung Galaxy A36 (Android 14) via phone-cli Wireless Debugging
 
 ### Theme selection
 - Settings > Chat Settings > Color theme lists six themes with emoji labels: Default, Pink, Purple, Christmas, Game, Teacher
