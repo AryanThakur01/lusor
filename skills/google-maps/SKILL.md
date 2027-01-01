@@ -59,6 +59,7 @@ bundle_id: com.google.Maps
 - [references/directions-and-routes.md](references/directions-and-routes.md): the place sheet, directions controls, travel modes and the computed route screen.
 - [references/android-stops-along-route.md](references/android-stops-along-route.md): on Android, find fuel, food or another stop on the way, put stops in driving order and report the added time.
 - [references/android-directions.md](references/android-directions.md): directions on Android, with route links, saved route options, transit times and stops.
+- [references/android-route-identity.md](references/android-route-identity.md) for equal-time driving alternatives, mixed-mode labels and return trips on Android.
 - [references/android-transit-timing-and-options.md](references/android-transit-timing-and-options.md): on Android, change transit route preference, preferred modes, and depart, arrive or last available time, with picker controls and readback checks.
 
 ## Before reporting
