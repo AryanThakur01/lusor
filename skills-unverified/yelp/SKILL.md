@@ -4,7 +4,6 @@ description: Search Yelp on Android, set a search location, read result cards, o
 keywords: [yelp, restaurants, reviews, rating, price, hours, address, map, filters, search, coffee, nearby]
 platform: android
 app_package: com.yelp.android
-author: yugdipro
 ---
 
 # Yelp
