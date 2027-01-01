@@ -78,6 +78,15 @@ Observed on `sdk_gphone64_x86_64` with Google Calendar `2024.13.0-620698557-rele
 - Use `Show Calendar List and Settings drawer` to select Schedule, Day, or Week. In Week view, a week spanning two months may show the preceding month in the collapsed header. For a nearby future date, swipe left one week at a time, verify the visible date headers, then tap the desired day header. This reached a future date when a screenshot of the expanded header picker was black. The header picker's day numbers were also absent from both `snapshot` and a raw Android UI dump in another run. If a usable screenshot is available, visual selection is another option; verify the resulting date in a fresh snapshot. Use `Jump to Today` to return.
 - After a screen transition, take a fresh snapshot before tapping an element ref. Two baseline attempts returned `stale_ref` after the screen changed. For safe navigation, refresh the snapshot and select the intended control again. In the drawer, the Week ref shifted repeatedly even after refresh; tapping its uniquely visible text label succeeded. Use a unique label when refs keep changing. Do not retry a save automatically.
 
+## Android 17 emulator checks for search and unsaved drafts
+
+Observed in English with Calendar `2026.03.0-857911644-release` and `phone-cli` `0.7.6` on an Android 17 emulator. These checks cover draft fields only. Stop before saving or inviting anyone.
+
+- Search results can repeat the same title across years. Match the requested day, month and year to the date heading, then inspect the entries below it up to the next date heading. Distinguish the exact title from holiday substitutes. Open the match and verify the title and date together. Close returns to results. Back exits Search.
+- To enter a room name, tap `Add location`. If Calendar asks for approximate location, manual entry worked after declining. Do not grant location access just to enter text. When suggestions are unrelated, press Enter with the exact room name in the field. Verify the room in the event editor.
+- If the keyboard covers the description, dismiss it with Back only while it is visible. Verify the editor remains open. Swipe up within the form to expose the description input, then enter and verify the text. Recheck the title after scrolling. In one run a scroll with the title focused left extra text in that field.
+- For a weekly reminder, verify the start weekday and `Every week` together. If tapping an existing reminder leaves the editor unchanged, use `Add notification` to add the requested offset. Verify both offsets before removing anything. Each row has an identically labeled `Remove notification` button. Use the current ref and sequence for the button in the old offset's row. Stop if the pairing is unclear. Verify the requested offset appears once and unrelated reminders remain unchanged.
+
 ## RMX3868 real-phone evaluation (phone-cli 0.7.7)
 
 Tested on a real RMX3868 running Android 16 over USB ADB.
