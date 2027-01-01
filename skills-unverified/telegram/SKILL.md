@@ -58,14 +58,14 @@ Each result's avatar is exposed as a Switch that reports itself as checkable, in
 ## Reading a chat or channel
 - Messages are readable here: the text, the time, and for channels the view count, for example "Received at 12:42 AM Viewed 3139221 times".
 - Read the visible messages top to bottom, then scroll up for older ones.
-- Describe media as "photo", "video", "voice message" or "file" with its size, without opening it.
+- When reading the timeline, describe media as "photo", "video", "voice message" or "file" with its size. For a request to view a public channel photo, use the profile's Media tab.
 - The header, for example "Telegram News, Verified 8.8M subscribers", gives the rounded subscriber count.
 
 ## Searching inside a chat or channel
 1. Tap **Search** in the bottom bar, matched by description. In a channel the person has not joined it sits at the left of the wide **Join** button, so never tap that bar by position.
 2. An empty input opens, already focused. Type the word with submit enabled (or press Enter). Enter is safe here because the focused field is the search field. Never press Enter while the message box has focus. Note that focus may leave the input after submitting.
-3. A counter such as "1 of 42" appears at the bottom, and the newest match scrolls into view. The counter is a non-interactive text node and may be flagged as occluded by "Show as List", so an interactive-only snapshot hides it. Take a full snapshot to read the counter.
-4. **Next search result** moves to an older match and the counter becomes "2 of 42". **Previous search result** is disabled on the first match. **Jump to Date** is also available beside the toggle.
+3. A counter such as "1 of 42" appears at the bottom, and the newest match scrolls into view. The counter is a non-interactive text node and may be flagged as occluded by "Show as List", so an interactive-only snapshot hides it. Take a full snapshot to read the counter. If typing alone shows a counter but the visible posts do not establish a match, submit from the focused search field and read the counter again. Submission can reset the current position and total.
+4. **Next search result** moves to an older match and the counter becomes "2 of 42". Verify the change in position and check the visible highlight before identifying a matched post. A snapshot can include neighboring posts without identifying the active match. **Previous search result** is disabled on the first match. **Jump to Date** is also available beside the toggle.
 5. **Show as List** changes the counter to "42 results" and shows every match as a row, but those rows are drawn on a canvas and a snapshot returns none of them. Stay in the chat view and step with Next, or use a hybrid screen read with OCR installed if the list is needed. **Show as Chat** switches back.
 6. **Go back** from the list returns to the chat view with the search still open. A second **Go back** closes the search.
 
@@ -79,6 +79,13 @@ Below the description and invite link, profile content tabs use text labels (unl
 - **Links** exposes readable rows grouped under month headings, plus a fake Switch avatar icon per row. Never toggle that switch.
 - **Polls** exposes readable questions, dates and view counts, along with live interactive answer buttons. Never tap a poll option button, because tapping casts a vote.
 - **Gifts** includes a "Send Gifts to Channel" button. Leave it alone.
+
+### Viewing a shared photo in a public channel
+
+1. Tap **Media** by its text label. Take a snapshot and confirm **Media** is selected.
+2. Several thumbnails can share the label `Photo`. Identify the intended grid position and tap its reference from the current snapshot.
+3. In the viewer, confirm the channel title and identify the photo by its caption or date when available. Use **Go back** to close the viewer. Leave **Forward** and other action buttons untouched.
+4. Take a fresh snapshot and confirm **Media** is still selected. Compare the visible tile order before and after opening the photo. If duplicate labels prevent confirming the exact thumbnail position, report the visible grid position you can verify.
 
 ## The bottom bar looks blocked but is not
 A full width container labeled "Web tabs" is drawn across the bottom of the screen, below the content. Snapshots therefore mark the bottom bar as occluded by it: the Chats, Contacts, Settings and Profile tabs on the chat list, and Search, Gift and Join inside a channel, and the message box inside a chat.
