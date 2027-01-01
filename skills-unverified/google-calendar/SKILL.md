@@ -58,3 +58,12 @@ Verified on a real OnePlus Nord CE 4 (CPH2613, Android 16) running Google Calend
 - Unfocused typing: `type` without an explicit target ref triggers an unfocused warning; target the title input explicitly by ref.
 - Sheet scrolling: `scroll down` on the Create Event sheet returned `ok` without scrolling the modal; use Collapse event sheet or Back to exit instead.
 - Deletion flow: Only delete an event when explicitly asked, and ask the user to confirm before tapping Delete. Open More options or Delete, wait for the `Delete this event?` dialog, and tap Delete on a fresh snapshot.
+
+## vivo 1935 real-phone notes (phone-cli, Android 10)
+- Device: vivo 1935 (`1080x2340`, Android 10) over USB via `phone-cli v0.7.7` (direct ADB mode).
+- Direct ADB one-shot workaround: Sequential one-shot direct ADB calls failed intermittently with out-of-order `AUTH` (`0x48545541`) / `WRTE` (`0x45545257`) frames and public-key rejection errors (tracked in `https://github.com/lusor-ai/phone-cli/issues/109`). Starting the persistent warm daemon (`phone daemon start`) and passing the daemon and direct ADB flags resolved `open`, `snapshot`, `tap`, and `screenshot` (`166844` bytes PNG) on the same USB session.
+- Lock screen detection: If the screen locks mid-session, `snapshot` reports `app=com.android.systemui` (with `com.vivo.magazine` / `Emergency calls only`). Unlock the device before issuing app actions.
+- Promo banner & ref shifts: Launch displayed a top promo banner (`Not now` / `Add a birthday`). Dismissing `Not now` shifted all subsequent Month view day-cell refs down by 14 (e.g., `Friday 01 January` `e51` -> `e37`; `Creation menu` `e93` -> `e79`), and switching to Schedule view shifted `Creation menu` again (`e79` -> `e37`). Always re-run an interactive snapshot after banner dismissal or view changes.
+- Navigation drawer occlusion: While the navigation drawer is open, background Month view cells remain in the accessibility tree marked `[occluded by eN]`. Ignore occluded refs and target drawer controls (`Schedule view`, `Day view`, `3-days view`, `Week view`, `Month view`) explicitly.
+- Schedule view interactive snapshot omission: An interactive snapshot in Schedule view returned only the toolbar icons and `Creation menu`, omitting event rows. Use `read` (or a non-interactive snapshot) when verifying events or time slots in Schedule view.
+- Privacy: The top-bar account button (`Account and settings`) and drawer calendar toggles expose the signed-in email address; redact emails and personal event details before committing logs or screenshots.
