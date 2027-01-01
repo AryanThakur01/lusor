@@ -950,6 +950,8 @@ pub enum InteractError {
         selector: String,
         /// Number of matching elements.
         count: usize,
+        /// Text that sits with each match but with no other match, in `index` order.
+        contexts: Vec<Option<String>>,
     },
     /// Matched element has no usable on-screen bounding box.
     #[error("invalid element frame: {0}")]
@@ -1300,6 +1302,12 @@ pub trait InteractBackend {
     fn type_text_humanized(&mut self, text: &str, clear: bool) -> Result<(), String> {
         let mut rng = HumanizeRng::from_entropy();
         let steps = plan_humanized_type(text, &mut rng);
+        if steps.is_empty() {
+            if clear {
+                return self.type_text(text, true);
+            }
+            return Ok(());
+        }
         for (idx, step) in steps.iter().enumerate() {
             if step.delay_before_ms > 0 {
                 thread::sleep(Duration::from_millis(u64::from(step.delay_before_ms)));
@@ -1581,8 +1589,11 @@ pub fn fold_turkish_i(normalized: &str) -> String {
     normalized.replace("i\u{307}", "i").replace('ı', "i")
 }
 
-fn validate_engine_text(text: &str, verb: &str) -> Result<(), InteractError> {
+fn validate_engine_type_text(text: &str, verb: &str, clear: bool) -> Result<(), InteractError> {
     if text.is_empty() {
+        if clear {
+            return Ok(());
+        }
         return Err(InteractError::InvalidTarget(format!(
             "{verb} text must not be empty"
         )));
@@ -2267,6 +2278,79 @@ pub fn match_elements<'a>(
     }
 }
 
+const CONTEXT_LABEL_MAX_CHARS: usize = 48;
+const CONTEXT_MAX_CHARS: usize = 120;
+
+/// Like [`frame_contains`], but an empty `inner` counts too, so a zero-size spacer does not end a row.
+fn frame_encloses(outer: Frame, inner: Frame) -> bool {
+    let edge = |start: i32, len: i32| i64::from(start) + i64::from(len);
+    outer[0] <= inner[0]
+        && outer[1] <= inner[1]
+        && edge(outer[0], outer[2]) >= edge(inner[0], inner[2])
+        && edge(outer[1], outer[3]) >= edge(inner[1], inner[3])
+}
+
+fn shorten(text: &str, max_chars: usize) -> String {
+    if text.chars().count() <= max_chars {
+        return text.to_string();
+    }
+    let cut: String = text.chars().take(max_chars).collect();
+    format!("{}...", cut.trim_end())
+}
+
+/// Returns the text that tells `target` apart from the other `matches`, such as the product name in
+/// its list row, or `None` when no enclosing element separates them.
+///
+/// Elements are in depth-first order, so everything between an enclosing element and `target` is
+/// inside that element. Frames alone are not enough: a long title can spill out of its card, and a
+/// sticky header can float over one.
+fn match_context(
+    elements: &[InteractElement],
+    matches: &[&InteractElement],
+    target: &InteractElement,
+) -> Option<String> {
+    let area = |frame: Frame| i64::from(frame[2]) * i64::from(frame[3]);
+    let is_other = |el: &InteractElement| {
+        !std::ptr::eq(el, target) && matches.iter().any(|other| std::ptr::eq(*other, el))
+    };
+    let at = elements.iter().position(|el| std::ptr::eq(el, target))?;
+
+    for (start, group) in elements[..at].iter().enumerate().rev() {
+        if is_other(group) {
+            return None;
+        }
+        if area(group.frame) <= area(target.frame)
+            || !frame_encloses(group.frame, target.frame)
+            || matches
+                .iter()
+                .any(|el| is_other(el) && frame_encloses(group.frame, el.frame))
+        {
+            continue;
+        }
+        let after = elements[at + 1..]
+            .iter()
+            .take_while(|el| !is_other(el) && frame_encloses(group.frame, el.frame))
+            .filter(|el| !frame_encloses(target.frame, el.frame));
+        let mut labels: Vec<String> = Vec::new();
+        for raw in elements[start..at]
+            .iter()
+            .chain(after)
+            .flat_map(|el| [&el.text, &el.desc])
+            .flatten()
+        {
+            let words = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+            let label = shorten(&words, CONTEXT_LABEL_MAX_CHARS);
+            if !label.is_empty() && !labels.contains(&label) {
+                labels.push(label);
+            }
+        }
+        if !labels.is_empty() {
+            return Some(shorten(&labels.join(", "), CONTEXT_MAX_CHARS));
+        }
+    }
+    None
+}
+
 fn selector_not_found_error(
     selector: &Selector,
     count: usize,
@@ -2650,6 +2734,10 @@ impl<B: InteractBackend> InteractEngine<B> {
                     return Err(InteractError::AmbiguousMatch {
                         selector: format!("{}=\"{}\"", selector.kind.as_str(), selector.value),
                         count,
+                        contexts: matches
+                            .iter()
+                            .map(|el| match_context(&screen.elements, &matches, el))
+                            .collect(),
                     });
                 }
             }
@@ -2754,8 +2842,9 @@ impl<B: InteractBackend> InteractEngine<B> {
 
     /// Fills `target` with `text`.
     ///
-    /// Validates `text` (non-empty, no NUL bytes, within [`MAX_TEXT_CHARS`]) before resolving
-    /// or tapping any element. On iOS (`Platform::Ios`), `PickerWheel` elements dispatch
+    /// Validates `text` (non-empty unless `clear` is set, no NUL bytes, within
+    /// [`MAX_TEXT_CHARS`]) before resolving or tapping any element. On iOS
+    /// (`Platform::Ios`), `PickerWheel` elements dispatch
     /// `set_value` without tapping; on Android (`Platform::Android`), `PickerWheel` never
     /// calls `set_value` and always focuses via tap before typing.
     ///
@@ -2768,7 +2857,7 @@ impl<B: InteractBackend> InteractEngine<B> {
         text: &str,
         clear: bool,
     ) -> Result<FillDispatch, InteractError> {
-        validate_engine_text(text, "fill")?;
+        validate_engine_type_text(text, "fill", clear)?;
         let resolved = self.resolve_target(target)?;
         let snapshot_seq = self.active_snapshot.as_ref().map(|s| s.seq);
         let opens_field = self.may_open_another_field(&resolved);
@@ -2814,7 +2903,7 @@ impl<B: InteractBackend> InteractEngine<B> {
         text: &str,
         clear: bool,
     ) -> Result<FillDispatch, InteractError> {
-        validate_engine_text(text, "fill")?;
+        validate_engine_type_text(text, "fill", clear)?;
         let mut resolved = self.resolve_target(target)?;
         let screen = self.active_snapshot.as_ref().and_then(|s| s.size);
         let frame = resolved.element.as_ref().map(|e| e.frame);
@@ -2935,7 +3024,7 @@ impl<B: InteractBackend> InteractEngine<B> {
     /// Returns [`InteractError::InvalidTarget`] on invalid text or [`InteractError::Driver`]
     /// if the backend refuses untargeted typing or fails to send text.
     pub fn type_text(&mut self, text: &str, clear: bool) -> Result<(), InteractError> {
-        validate_engine_text(text, "type")?;
+        validate_engine_type_text(text, "type", clear)?;
         self.backend
             .check_untargeted_type()
             .map_err(InteractError::Driver)?;
@@ -2955,7 +3044,7 @@ impl<B: InteractBackend> InteractEngine<B> {
     /// Returns [`InteractError::InvalidTarget`] on invalid text or [`InteractError::Driver`]
     /// if the backend refuses untargeted typing or fails to send text.
     pub fn type_text_humanized(&mut self, text: &str, clear: bool) -> Result<(), InteractError> {
-        validate_engine_text(text, "type")?;
+        validate_engine_type_text(text, "type", clear)?;
         self.backend
             .check_untargeted_type()
             .map_err(InteractError::Driver)?;
@@ -3871,6 +3960,106 @@ mod tests {
             })
             .expect_err("wait must invalidate refs");
         assert!(matches!(after_wait, InteractError::StaleRef(_)));
+    }
+
+    fn ambiguous_contexts(elements: Vec<InteractElement>, label: &str) -> Vec<Option<String>> {
+        let mut engine = InteractEngine::new(MockBackend::new(Platform::Android, elements));
+        let err = engine
+            .tap(&Target::Selector(Selector::text(label)))
+            .expect_err("ambiguous");
+        assert!(engine
+            .backend()
+            .calls
+            .iter()
+            .all(|call| *call == Call::ReadScreen));
+        match err {
+            InteractError::AmbiguousMatch { contexts, .. } => contexts,
+            other => panic!("expected ambiguous match, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn ambiguous_match_names_the_row_of_each_same_name_button() {
+        let (view, text, button) = (
+            "android.view.ViewGroup",
+            "android.widget.TextView",
+            "android.widget.Button",
+        );
+        let mut elements = vec![sample_el("", None, None, view, [0, 0, 1080, 2400])];
+        for (row, name, price) in [(0, "Rice 1 kg", "Rs 199"), (1, "Rice 2 kg", "Rs 398")] {
+            let top = 200 + 300 * row;
+            elements.push(sample_el("", None, None, view, [0, top, 1080, 300]));
+            elements.push(sample_el(name, None, None, text, [40, top + 40, 660, 70]));
+            elements.push(sample_el(price, None, None, text, [40, top + 130, 660, 70]));
+            elements.push(sample_el(
+                "Add",
+                None,
+                None,
+                button,
+                [800, top + 90, 240, 120],
+            ));
+        }
+        assert_eq!(
+            ambiguous_contexts(elements, "Add"),
+            vec![
+                Some("Rice 1 kg, Rs 199".to_string()),
+                Some("Rice 2 kg, Rs 398".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn ambiguous_match_keeps_spilled_titles_and_skips_a_header_over_the_row() {
+        // Shape of an Amazon search grid: titles are taller than their cards, and the sticky
+        // header overlaps the first card.
+        let (view, text, button) = (
+            "android.view.View",
+            "android.widget.TextView",
+            "android.widget.Button",
+        );
+        let elements = vec![
+            sample_el("", Some("All Filters"), None, button, [88, 308, 71, 68]),
+            sample_el("", None, None, view, [22, 275, 1036, 1042]),
+            sample_el("", None, None, view, [49, 275, 311, 349]),
+            sample_el("Rice 1 kg", None, None, text, [71, 275, 259, 519]),
+            sample_el("Submit", None, None, button, [71, 511, 267, 85]),
+            sample_el("Rs 129", None, None, text, [71, 600, 94, 20]),
+            sample_el("", None, None, view, [379, 275, 311, 349]),
+            sample_el("Rice 2 kg", None, None, text, [401, 275, 256, 574]),
+            sample_el("Submit", None, None, button, [401, 511, 267, 85]),
+        ];
+        assert_eq!(
+            ambiguous_contexts(elements, "Submit"),
+            vec![
+                Some("Rice 1 kg, Rs 129".to_string()),
+                Some("Rice 2 kg".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn ambiguous_match_gives_no_context_when_only_a_shared_parent_holds_text() {
+        let text = "android.widget.TextView";
+        let elements = vec![
+            sample_el("", None, None, "android.view.ViewGroup", [0, 0, 1080, 2400]),
+            sample_el("Rice 1 kg", None, None, text, [40, 240, 660, 70]),
+            sample_el(
+                "Add",
+                None,
+                None,
+                "android.widget.Button",
+                [800, 290, 240, 120],
+            ),
+            sample_el("Rice 2 kg", None, None, text, [40, 540, 660, 70]),
+            sample_el(
+                "Add",
+                None,
+                None,
+                "android.widget.Button",
+                [800, 590, 240, 120],
+            ),
+        ];
+        assert_eq!(ambiguous_contexts(elements, "Add"), vec![None, None]);
     }
 
     #[test]
