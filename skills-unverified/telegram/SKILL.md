@@ -113,3 +113,33 @@ The Settings tab lists Account, Chat Settings, Privacy & Security, Notifications
 
 ## Before reporting
 Report each message with the chat or channel it came from and the time as the screen shows it. Give counts exactly as displayed, for example "8.8M subscribers" or "1 of 430".
+
+## Verified findings: Samsung Galaxy A36 (Android 14) via phone-cli Wireless Debugging
+
+### Theme selection
+- Settings > Chat Settings > Color theme lists six themes with emoji labels: Default, Pink, Purple, Christmas, Game, Teacher
+- Selection applies immediately; no confirmation dialog
+- Tap by ref or text label works
+
+### Text size slider
+- Settings > Chat Settings > Message text size exposes a slider with value "16" in accessibility tree
+- Swipe left or right on slider track changes visual size but accessibility value stays "16" (stale)
+- Slider element rejects tap and long-tap; must use swipe or coordinate tap
+
+### Global search
+- Search input description "Search Chats" or tap "Search" button by description
+- Results sections: Chats, Channels, Apps, Posts, Media, Downloads
+- Filter tabs exposed by content description not text
+- Verified badge and subscriber count shown in result row
+- Tap row by ref works; avatar exposed as checkable Switch (never toggle)
+
+### Bot interaction
+- Search for @username (e.g., @QuizBot, @Stickers) opens bot profile
+- Bot shows description and "Start Bot" button
+- Read only; never tap Start Bot
+
+### Phone-cli quirks on this device
+- Samsung Windows USB Direct ADB driver conflict (VID_04E8 PID_6860 MI_03) blocks built-in Direct ADB; Wireless Debugging with system adb fallback required
+- Wireless Debugging port expires when pairing screen closes; must keep screen open or re-pair
+- phone-cli devices does not list wireless-paired device until lease acquire called
+- Snapshot refs shift when "Web tabs" container appears or disappears; prefer description or text selectors
