@@ -2204,6 +2204,8 @@ mod tests {
                         selected: None,
                         disabled: None,
                         focused: None,
+                        password: None,
+                        hint: None,
                         clickable: false,
                     },
                     InteractElement {
@@ -2219,6 +2221,8 @@ mod tests {
                         selected: None,
                         disabled: None,
                         focused: None,
+                        password: None,
+                        hint: None,
                         clickable: false,
                     },
                 ],
