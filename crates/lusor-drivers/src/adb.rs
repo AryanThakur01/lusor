@@ -40,6 +40,61 @@ pub const ANDROID_SOFT_KEYBOARD_COMMAND: &str =
 /// Fixed `adb shell` command that reads the text field currently connected to the keyboard.
 pub const ANDROID_TEXT_INPUT_COMMAND: &str =
     "dumpsys input_method | grep -E 'mServedInputConnection(Wrapper)?=|mInputShown='";
+/// Fixed `adb shell` command that prints `true` or `false` for whether the Android screen is on.
+pub const ANDROID_SCREEN_STATE_COMMAND: &str = "cmd deviceidle get screen";
+/// App names resolved on the device through a standard intent, with an optional fallback package.
+pub const ANDROID_SYSTEM_APP_INTENTS: &[(&str, &str, Option<&str>)] = &[
+    (
+        "clock",
+        "-a android.intent.action.SHOW_ALARMS",
+        Some("com.google.android.deskclock"),
+    ),
+    (
+        "camera",
+        "-a android.media.action.STILL_IMAGE_CAMERA",
+        Some("com.android.camera2"),
+    ),
+    (
+        "phone",
+        "-a android.intent.action.DIAL",
+        Some("com.google.android.dialer"),
+    ),
+    (
+        "dialer",
+        "-a android.intent.action.DIAL",
+        Some("com.google.android.dialer"),
+    ),
+    (
+        "contacts",
+        "-a android.intent.action.MAIN -c android.intent.category.APP_CONTACTS",
+        Some("com.google.android.contacts"),
+    ),
+    (
+        "maps",
+        "-a android.intent.action.MAIN -c android.intent.category.APP_MAPS",
+        Some("com.google.android.apps.maps"),
+    ),
+    (
+        "mail",
+        "-a android.intent.action.MAIN -c android.intent.category.APP_EMAIL",
+        None,
+    ),
+    (
+        "email",
+        "-a android.intent.action.MAIN -c android.intent.category.APP_EMAIL",
+        None,
+    ),
+    (
+        "calculator",
+        "-a android.intent.action.MAIN -c android.intent.category.APP_CALCULATOR",
+        None,
+    ),
+    (
+        "files",
+        "-a android.intent.action.MAIN -c android.intent.category.APP_FILES",
+        Some("com.google.android.documentsui"),
+    ),
+];
 /// Android system packages that host runtime permission prompts.
 pub const ANDROID_PERMISSION_PROMPT_PACKAGES: &[&str] = &[
     "com.google.android.permissioncontroller",
@@ -96,10 +151,29 @@ const KEYCODE_STEM_PRIMARY: u32 = 264;
 const KEYCODE_STEM_1: u32 = 265;
 const KEYCODE_STEM_2: u32 = 266;
 const KEYCODE_STEM_3: u32 = 267;
+const KEYCODE_0: u32 = 7;
 const KEYCODE_A: u32 = 29;
+const KEYCODE_ALT_LEFT: u32 = 57;
+const KEYCODE_SHIFT_LEFT: u32 = 59;
 const KEYCODE_V: u32 = 50;
 const KEYCODE_CTRL_LEFT: u32 = 113;
 const KEYCODE_MOVE_END: u32 = 123;
+const KEYCODE_MOVE_HOME: u32 = 122;
+const KEYCODE_FORWARD_DEL: u32 = 112;
+const KEYCODE_PAGE_UP: u32 = 92;
+const KEYCODE_PAGE_DOWN: u32 = 93;
+const KEYCODE_F1: u32 = 131;
+const KEYCODE_COMMA: u32 = 55;
+const KEYCODE_PERIOD: u32 = 56;
+const KEYCODE_GRAVE: u32 = 68;
+const KEYCODE_MINUS: u32 = 69;
+const KEYCODE_EQUALS: u32 = 70;
+const KEYCODE_LEFT_BRACKET: u32 = 71;
+const KEYCODE_RIGHT_BRACKET: u32 = 72;
+const KEYCODE_BACKSLASH: u32 = 73;
+const KEYCODE_SEMICOLON: u32 = 74;
+const KEYCODE_APOSTROPHE: u32 = 75;
+const KEYCODE_SLASH: u32 = 76;
 const KEYCODE_PASTE: u32 = 279;
 const ANDROID_KEYCOMBINATION_MIN_SDK: u32 = 33;
 
@@ -1285,6 +1359,16 @@ pub fn parse_text_input_connected(stdout: &str) -> Option<bool> {
     reported.then_some(false)
 }
 
+/// Parses [`ANDROID_SCREEN_STATE_COMMAND`] output. Returns `None` for anything but `true` or `false`.
+#[must_use]
+pub fn parse_screen_on(stdout: &str) -> Option<bool> {
+    match stdout.trim() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
 /// Parses the default display's visible on-screen keyboard from [`ANDROID_SOFT_KEYBOARD_COMMAND`]
 /// output.
 ///
@@ -1399,6 +1483,96 @@ pub fn encode_adb_text_args(text: &str) -> Vec<String> {
     }
     pieces.push(encode_adb_chunk(&piece));
     pieces
+}
+
+/// Parses a chord such as `ctrl+shift+z` into `input keycombination` keycodes, or `None` when
+/// `raw` is not a chord.
+#[must_use]
+pub fn parse_android_key_chord(raw: &str) -> Option<Result<Vec<u32>, String>> {
+    let chord = raw.trim().to_ascii_lowercase();
+    let (modifiers, key) = chord.rsplit_once('+')?;
+    let mut codes = Vec::new();
+    for modifier in modifiers.split('+') {
+        codes.push(match modifier {
+            "ctrl" | "control" => KEYCODE_CTRL_LEFT,
+            "shift" => KEYCODE_SHIFT_LEFT,
+            "alt" | "opt" | "option" => KEYCODE_ALT_LEFT,
+            "cmd" | "command" | "meta" => {
+                return Some(Err(format!(
+                    "Android has no cmd key in \"{chord}\"; use ctrl (for example ctrl+a)"
+                )))
+            }
+            other => {
+                return Some(Err(format!(
+                    "unknown modifier \"{other}\" in key chord \"{chord}\": expected ctrl, shift, or alt"
+                )))
+            }
+        });
+    }
+    let Some(code) = android_chord_keycode(key) else {
+        return Some(Err(format!(
+            "unknown key \"{key}\" in key chord \"{chord}\""
+        )));
+    };
+    codes.push(code);
+    Some(Ok(codes))
+}
+
+/// Maps a chord's key to a text-editing keycode; `home` moves the cursor, not the Home button.
+fn android_chord_keycode(key: &str) -> Option<u32> {
+    let code = match key {
+        "return" | "enter" => KEYCODE_ENTER,
+        "tab" => KEYCODE_TAB,
+        "escape" | "esc" => KEYCODE_ESCAPE,
+        "backspace" | "delete" | "del" => KEYCODE_DEL,
+        "forward_delete" => KEYCODE_FORWARD_DEL,
+        "space" => KEYCODE_SPACE,
+        "up" => KEYCODE_DPAD_UP,
+        "down" => KEYCODE_DPAD_DOWN,
+        "left" => KEYCODE_DPAD_LEFT,
+        "right" => KEYCODE_DPAD_RIGHT,
+        "home" => KEYCODE_MOVE_HOME,
+        "end" => KEYCODE_MOVE_END,
+        "pageup" => KEYCODE_PAGE_UP,
+        "pagedown" => KEYCODE_PAGE_DOWN,
+        "-" => KEYCODE_MINUS,
+        "=" => KEYCODE_EQUALS,
+        "[" => KEYCODE_LEFT_BRACKET,
+        "]" => KEYCODE_RIGHT_BRACKET,
+        "\\" => KEYCODE_BACKSLASH,
+        ";" => KEYCODE_SEMICOLON,
+        "'" => KEYCODE_APOSTROPHE,
+        "," => KEYCODE_COMMA,
+        "." => KEYCODE_PERIOD,
+        "/" => KEYCODE_SLASH,
+        "`" => KEYCODE_GRAVE,
+        _ => {
+            return match key.as_bytes() {
+                [letter @ b'a'..=b'z'] => Some(KEYCODE_A + u32::from(letter - b'a')),
+                [digit @ b'0'..=b'9'] => Some(KEYCODE_0 + u32::from(digit - b'0')),
+                _ => key
+                    .strip_prefix('f')
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .filter(|n| (1..=12).contains(n))
+                    .map(|n| KEYCODE_F1 + n - 1),
+            }
+        }
+    };
+    Some(code)
+}
+
+/// Error detail when a device cannot send key chords.
+#[must_use]
+pub fn key_chord_unsupported_message(sdk: Option<u32>) -> String {
+    match sdk {
+        Some(level) => format!(
+            "key chords need Android 13 (API 33) or newer, and this device runs API {level}"
+        ),
+        None => {
+            "could not read the Android version, and key chords need Android 13 (API 33) or newer"
+                .to_string()
+        }
+    }
 }
 
 /// Maps a named key string to its Android `KeyEvent` keycode.
@@ -1685,15 +1859,9 @@ pub fn resolve_android_app_alias(name: &str) -> Option<&'static str> {
         "youtube" => Some("com.google.android.youtube"),
         "play store" | "playstore" => Some("com.android.vending"),
         "messages" => Some("com.google.android.apps.messaging"),
-        "contacts" => Some("com.google.android.contacts"),
-        "camera" => Some("com.android.camera2"),
-        "clock" => Some("com.google.android.deskclock"),
         "calendar" => Some("com.google.android.calendar"),
-        "files" => Some("com.google.android.documentsui"),
         "gmail" => Some("com.google.android.gm"),
-        "maps" => Some("com.google.android.apps.maps"),
         "photos" => Some("com.google.android.apps.photos"),
-        "phone" | "dialer" => Some("com.google.android.dialer"),
         _ => None,
     }
 }
@@ -1716,19 +1884,52 @@ pub fn parse_pm_uninstall_succeeded(stdout: &str) -> bool {
         .any(|line| line.trim().eq_ignore_ascii_case("success"))
 }
 
-/// Parses the resolved `package/activity` line returned by `cmd package resolve-activity --brief`.
-#[must_use]
-pub fn parse_resolved_launcher_activity(stdout: &str, expected_pkg: &str) -> Option<String> {
+/// Splits the last `package/activity` line of `cmd package resolve-activity --brief` output.
+fn parse_resolved_component(stdout: &str) -> Option<(&str, &str)> {
     let last = stdout
         .lines()
         .map(str::trim)
         .rfind(|line| !line.is_empty())?;
-    let (resolved_pkg, resolved_activity) = last.split_once('/')?;
-    if resolved_activity.contains('/') || resolved_pkg != expected_pkg {
+    let (pkg, activity) = last.split_once('/')?;
+    if activity.contains('/') {
         return None;
     }
-    validate_activity_name(resolved_activity).ok()?;
-    Some(resolved_activity.to_string())
+    validate_activity_name(activity).ok()?;
+    Some((pkg, activity))
+}
+
+/// Parses the resolved `package/activity` line returned by `cmd package resolve-activity --brief`.
+#[must_use]
+pub fn parse_resolved_launcher_activity(stdout: &str, expected_pkg: &str) -> Option<String> {
+    let (pkg, activity) = parse_resolved_component(stdout)?;
+    (pkg == expected_pkg).then(|| activity.to_string())
+}
+
+/// Looks up `name` in [`ANDROID_SYSTEM_APP_INTENTS`], ignoring case.
+#[must_use]
+pub fn android_system_app(name: &str) -> Option<(&'static str, Option<&'static str>)> {
+    let lower = name.trim().to_ascii_lowercase();
+    ANDROID_SYSTEM_APP_INTENTS
+        .iter()
+        .find_map(|(alias, intent, fallback)| (*alias == lower).then_some((*intent, *fallback)))
+}
+
+/// Parses the single `package/activity` that handles an intent, or `None` for no match or a chooser.
+#[must_use]
+pub fn parse_intent_handler(stdout: &str) -> Option<String> {
+    let (pkg, activity) = parse_resolved_component(stdout)?;
+    let chooser = pkg == "com.android.intentresolver"
+        || activity.ends_with("ResolverActivity")
+        || activity.ends_with("ChooserActivity");
+    (!chooser && validate_package_name(pkg).is_ok()).then(|| format!("{pkg}/{activity}"))
+}
+
+/// Error detail when no single app handles a system app name.
+#[must_use]
+pub fn no_system_app_message(name: &str, intent: &str) -> String {
+    format!(
+        "no single app handles `{name}` on this device ({intent}); open it by package name instead"
+    )
 }
 
 /// The first line, plus the next one when the first is only the header Android prints above an exception.
@@ -2512,6 +2713,20 @@ impl AdbClient {
         )))
     }
 
+    /// Reads whether the screen is on, or `None` when the device does not report it.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the shell command cannot run.
+    pub fn screen_on(&self) -> Result<Option<bool>, AdbError> {
+        let out = self.run_raw_with_timeout(
+            &["shell", ANDROID_SCREEN_STATE_COMMAND],
+            "shell cmd deviceidle get screen",
+            self.timeout.min(DISPLAY_SIZE_TIMEOUT),
+        )?;
+        Ok(parse_screen_on(&String::from_utf8_lossy(&out.stdout)))
+    }
+
     /// Dumps the raw Android accessibility hierarchy XML via `uiautomator dump`.
     ///
     /// Asks for every window, because an open menu is a separate window that a plain dump leaves
@@ -2721,12 +2936,35 @@ impl AdbClient {
     /// Sends Ctrl plus `keycode` via `input keycombination`. Returns `Ok(false)` when the device
     /// rejects it, as older Android builds without `keycombination` do.
     fn ctrl_combination(&self, keycode: u32) -> Result<bool, AdbError> {
-        let ctrl = KEYCODE_CTRL_LEFT.to_string();
-        let key = keycode.to_string();
-        let out = self.run_raw(
-            &["shell", "input", "keycombination", &ctrl, &key],
-            "shell input keycombination",
-        )?;
+        self.keycombination(&[KEYCODE_CTRL_LEFT, keycode])
+    }
+
+    /// Presses a chord from [`parse_android_key_chord`] with `input keycombination`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AdbError::CommandFailed`] on Android 12 and older (or an unknown version), where
+    /// `keycombination` is missing or sends the keys without their modifiers, or if `adb` fails.
+    pub fn key_chord(&self, codes: &[u32]) -> Result<(), AdbError> {
+        let sdk = self.android_sdk_level()?;
+        if sdk.is_none_or(|level| level < ANDROID_KEYCOMBINATION_MIN_SDK)
+            || !self.keycombination(codes)?
+        {
+            return Err(AdbError::CommandFailed {
+                command: "shell input keycombination".to_string(),
+                code: None,
+                detail: key_chord_unsupported_message(sdk),
+            });
+        }
+        Ok(())
+    }
+
+    /// Sends `codes` via `input keycombination`, or returns `Ok(false)` when the device rejects it.
+    fn keycombination(&self, codes: &[u32]) -> Result<bool, AdbError> {
+        let codes: Vec<String> = codes.iter().map(u32::to_string).collect();
+        let mut args = vec!["shell", "input", "keycombination"];
+        args.extend(codes.iter().map(String::as_str));
+        let out = self.run_raw(&args, "shell input keycombination")?;
         let stdout = String::from_utf8_lossy(&out.stdout);
         let stderr = String::from_utf8_lossy(&out.stderr);
         let combined = format!("{stdout}\n{stderr}");
@@ -2926,6 +3164,26 @@ impl AdbClient {
             }
         }
         Ok(())
+    }
+
+    /// Starts the one activity that handles `intent`, or returns `false` when none does.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a shell command fails.
+    pub fn start_intent_handler(&self, intent: &str) -> Result<bool, AdbError> {
+        let mut resolve = vec!["cmd", "package", "resolve-activity", "--brief"];
+        resolve.extend(intent.split_whitespace());
+        let out = self.run_shell_checked(&resolve, "shell cmd package resolve-activity")?;
+        let Some(component) = parse_intent_handler(&out) else {
+            return Ok(false);
+        };
+        let component = single_quote_sh(&component);
+        let mut start = vec!["am", "start", "-W"];
+        start.extend(intent.split_whitespace());
+        start.extend(["-n", component.as_str()]);
+        self.run_shell_checked(&start, "shell am start")?;
+        Ok(true)
     }
 
     /// Launches an Android application via `am start` (with launcher-activity
@@ -3277,7 +3535,9 @@ impl AdbClient {
     ///
     /// Trims `target` and routes targets containing `://` or starting with `mailto:`, `tel:`,
     /// or `geo:` (case-insensitive) to [`Self::open_url`], valid package names to
-    /// [`Self::am_start`], and aliases from [`resolve_android_app_alias`] to [`Self::am_start`].
+    /// [`Self::am_start`], names in [`ANDROID_SYSTEM_APP_INTENTS`] to the app that handles their
+    /// intent (or their fallback package), and aliases from [`resolve_android_app_alias`] to
+    /// [`Self::am_start`].
     ///
     /// # Errors
     ///
@@ -3300,6 +3560,18 @@ impl AdbClient {
         }
         if validate_package_name(trimmed).is_ok() {
             return self.am_start(trimmed, None);
+        }
+        if let Some((intent, fallback)) = android_system_app(trimmed) {
+            return match (self.start_intent_handler(intent), fallback) {
+                (Ok(true), _) => Ok(()),
+                (_, Some(pkg)) => self.am_start(pkg, None),
+                (Ok(false), None) => Err(AdbError::CommandFailed {
+                    command: "shell cmd package resolve-activity".to_string(),
+                    code: None,
+                    detail: no_system_app_message(trimmed, intent),
+                }),
+                (Err(err), None) => Err(err),
+            };
         }
         if let Some(pkg) = resolve_android_app_alias(trimmed) {
             return self.am_start(pkg, None);
@@ -4447,44 +4719,16 @@ exit 0"#,
             Some("com.google.android.apps.messaging")
         );
         assert_eq!(
-            resolve_android_app_alias("contacts"),
-            Some("com.google.android.contacts")
-        );
-        assert_eq!(
-            resolve_android_app_alias("camera"),
-            Some("com.android.camera2")
-        );
-        assert_eq!(
-            resolve_android_app_alias("clock"),
-            Some("com.google.android.deskclock")
-        );
-        assert_eq!(
             resolve_android_app_alias("calendar"),
             Some("com.google.android.calendar")
-        );
-        assert_eq!(
-            resolve_android_app_alias("files"),
-            Some("com.google.android.documentsui")
         );
         assert_eq!(
             resolve_android_app_alias("gmail"),
             Some("com.google.android.gm")
         );
         assert_eq!(
-            resolve_android_app_alias("maps"),
-            Some("com.google.android.apps.maps")
-        );
-        assert_eq!(
             resolve_android_app_alias("photos"),
             Some("com.google.android.apps.photos")
-        );
-        assert_eq!(
-            resolve_android_app_alias("phone"),
-            Some("com.google.android.dialer")
-        );
-        assert_eq!(
-            resolve_android_app_alias("Dialer"),
-            Some("com.google.android.dialer")
         );
         assert_eq!(resolve_android_app_alias("not-a-real-alias"), None);
     }
