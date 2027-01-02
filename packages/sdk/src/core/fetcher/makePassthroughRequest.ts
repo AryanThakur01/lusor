@@ -97,13 +97,32 @@ export async function makePassthroughRequest(
     if (url.startsWith("http://") || url.startsWith("https://")) {
         fullUrl = url;
     } else if (baseUrl != null) {
-        // Keep query strings and fragments outside join(), which encodes pathname delimiters.
-        const suffixIndex = [url.indexOf("?"), url.indexOf("#")]
-            .filter((index) => index !== -1)
-            .reduce((min, index) => Math.min(min, index), url.length);
-        const pathPart = url.slice(0, suffixIndex);
-        const suffix = url.slice(suffixIndex);
-        fullUrl = `${pathPart ? join(baseUrl, pathPart) : baseUrl}${suffix}`;
+        // Compose path, query, and fragment separately so join() does not encode delimiters or collide with baseUrl's suffix.
+        const splitUrl = (value: string) => {
+            const hashIndex = value.indexOf("#");
+            const withoutHash = hashIndex === -1 ? value : value.slice(0, hashIndex);
+            const fragment = hashIndex === -1 ? undefined : value.slice(hashIndex);
+            const queryIndex = withoutHash.indexOf("?");
+            const path = queryIndex === -1 ? withoutHash : withoutHash.slice(0, queryIndex);
+            const query = queryIndex === -1 ? undefined : withoutHash.slice(queryIndex + 1);
+            return { path, query, fragment };
+        };
+        const baseParts = splitUrl(baseUrl);
+        const relParts = splitUrl(url);
+        const joinedPath = relParts.path ? join(baseParts.path, relParts.path) : baseParts.path;
+        let queryString = "";
+        if (baseParts.query && relParts.query) {
+            const sep = baseParts.query.endsWith("&") || relParts.query.startsWith("&") ? "" : "&";
+            queryString = `?${baseParts.query}${sep}${relParts.query}`;
+        } else if (baseParts.query) {
+            queryString = `?${baseParts.query}`;
+        } else if (relParts.query) {
+            queryString = `?${relParts.query}`;
+        } else if (baseParts.query != null || relParts.query != null) {
+            queryString = "?";
+        }
+        const fragment = relParts.fragment ?? baseParts.fragment ?? "";
+        fullUrl = `${joinedPath}${queryString}${fragment}`;
     } else {
         fullUrl = url;
     }

@@ -25,6 +25,17 @@ describe("lusor.fetch() relative URL resolution", () => {
         ["trailing slash with query string", "https://api.lusor.test", "/v1/sessions/?limit=5", "https://api.lusor.test/v1/sessions/?limit=5"],
         ["query-only relative URL", "https://api.lusor.test/v1/sessions", "?limit=5", "https://api.lusor.test/v1/sessions?limit=5"],
         ["plain relative path", "https://api.lusor.test", "/v1/me", "https://api.lusor.test/v1/me"],
+        ["base URL with query and relative query", "https://api.lusor.test/proxy?region=us", "/v1/sessions?limit=5", "https://api.lusor.test/proxy/v1/sessions?region=us&limit=5"],
+        ["base URL with query and relative query+fragment", "https://api.lusor.test/proxy?region=us", "/v1/sessions?limit=5#top", "https://api.lusor.test/proxy/v1/sessions?region=us&limit=5#top"],
+        ["base URL with query and query-only relative URL", "https://api.lusor.test/proxy?region=us", "?limit=5", "https://api.lusor.test/proxy?region=us&limit=5"],
+        ["base URL with query and plain relative path", "https://api.lusor.test/proxy?region=us", "/v1/sessions", "https://api.lusor.test/proxy/v1/sessions?region=us"],
+        ["base URL with query and fragment-only relative URL", "https://api.lusor.test/proxy?region=us", "#top", "https://api.lusor.test/proxy?region=us#top"],
+        ["base URL with trailing ampersand in query", "https://api.lusor.test/proxy?region=us&", "/v1/sessions?limit=5", "https://api.lusor.test/proxy/v1/sessions?region=us&limit=5"],
+        ["base URL with empty query", "https://api.lusor.test/proxy?", "/v1/sessions?limit=5", "https://api.lusor.test/proxy/v1/sessions?limit=5"],
+        ["base URL with fragment and relative query", "https://api.lusor.test/proxy#section", "/v1/sessions?limit=5", "https://api.lusor.test/proxy/v1/sessions?limit=5#section"],
+        ["base URL with fragment and relative query+fragment", "https://api.lusor.test/proxy#section", "/v1/sessions?limit=5#top", "https://api.lusor.test/proxy/v1/sessions?limit=5#top"],
+        ["base URL with query+fragment and relative query", "https://api.lusor.test/proxy?region=us#section", "/v1/sessions?limit=5", "https://api.lusor.test/proxy/v1/sessions?region=us&limit=5#section"],
+        ["base URL with query+fragment and relative query+fragment", "https://api.lusor.test/proxy?region=us#section", "/v1/sessions?limit=5#top", "https://api.lusor.test/proxy/v1/sessions?region=us&limit=5#top"],
     ])("preserves %s", async (_label, baseUrl, input, expected) => {
         const seen: string[] = [];
         const client = createTestClient(baseUrl, (url) => seen.push(url));
