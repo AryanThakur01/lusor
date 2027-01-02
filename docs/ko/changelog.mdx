@@ -12,7 +12,7 @@ rss: true
 
 ## 오픈소스 `lusor-ai/lusor` CLI, 로컬 러너 및 포맷 수정
 
-- `--direct-file` 지원과 PowerShell JSON 안내(`#321` [@kunalnios44-ctrl](https://github.com/kunalnios44-ctrl)), 정상적인 `SIGINT` 및 `SIGTERM` 녹화 플러시(`#337` [@RachitSrivastava12](https://github.com/RachitSrivastava12)), 더 명확한 로컬 모델 설정 오류(`#404` [@AryanThakur01](https://github.com/AryanThakur01)), 화면 밖 둥근 탭 좌표 거부(`#401` [@am-selenephose](https://github.com/am-selenephose))를 추가했습니다.
+- `--direct-file` 지원과 PowerShell JSON 안내(`#321` [@kunalnios44-ctrl](https://github.com/kunalnios44-ctrl)), 정상적인 `SIGINT` 및 `SIGTERM` 녹화 플러시(`#337` [@RachitSrivastava12](https://github.com/RachitSrivastava12)), 더 명확한 로컬 모델 설정 오류(`#404` [@AryanThakur01](https://github.com/AryanThakur01)), 반올림되어 화면 밖으로 벗어난 탭 좌표 거부(`#401` [@am-selenephose](https://github.com/am-selenephose))를 추가했습니다.
 - `walkIosList` `Load more` 행 매핑(`#304` [@omkarjainak](https://github.com/omkarjainak)), 공백만 있는 `displayText` 폴백(`#301` [@omkarjainak](https://github.com/omkarjainak)), `activeWindowXml`의 인용된 `>` 파싱, 하나의 Android `ScrollView` 안에서 형제 `RecyclerView` 유지(`#342` [@omkarjainak](https://github.com/omkarjainak)), WebDriverAgent `hold_ms: 0` 탭 라우팅, `type_secret` 타임아웃 보고, `lusor doctor` 누락 전제 조건 및 잘못된 MCP 설정 진단(`#334` [@omkarjainak](https://github.com/omkarjainak)), 중단 인식 재시도 대기(`#348` [@RachitSrivastava12](https://github.com/RachitSrivastava12)), `scrape` 및 `crawl` 상태 타임아웃([@RachitSrivastava12](https://github.com/RachitSrivastava12)), 국가 코드 없는 국제 전화번호([@Ankushyadav1712](https://github.com/Ankushyadav1712)), Windows 검사 스크립트([@devazya](https://github.com/devazya))를 수정했습니다.
 
 ## BrowseApps(`browseapps.sh`)가 119개 스킬과 커뮤니티 가이드로 확장
@@ -24,7 +24,7 @@ rss: true
 ## 문서, 마케팅 페이지 및 Lusor 앱 안정성
 
 - **문서 및 사이트.** 영어, 한국어, 간체 중국어 문서 전반에서 호스팅 MCP `stale_ref` 복구와 `--tab` 동작의 범위를 정리하고, Baemin 및 KakaoTalk 스킬 범위를 업데이트했으며, `/devices`, `/app-data`, 스텔스 클라우드 폰 및 모바일 스크래핑 API 비교 가이드와 [lusor.ai](https://lusor.ai)의 TikTok 웹-앱 튜토리얼을 게시하고, 엔지니어링 채용 챌린지와 `/careers`를 App Skills와 함께 `phone-cli` 및 `lusor` 코드 PR을 앞세우도록 업데이트했으며, `/apply` 리디렉션을 [app.lusor.ai/apply](https://app.lusor.ai/apply)로 추가했습니다.
-- **앱, Android Launcher 및 Cloud Phone 안정성.** Android Launcher를 `0.1.62`로 업데이트하고, Lusor 웹 앱에서 브라우저 자동 번역 React DOM 충돌을 방지하고, Android 온보딩 중 비 macOS에서 Mac Bridge 단계를 보호하고, 가입 중 `/cla` 반환 경로를 보존하고, 잠긴 휴대폰 화면을 `PHONE_LOCKED`로 표면화하고, DDI 서비스가 마운트된 상태에서 잘못된 iOS 개발자 모드 꺼짐 오류를 수정하고, 좌석이 프로비저닝되는 동안 Cloud iPhone 종료 이벤트를 대기열에 넣었습니다.
+- **앱, Android Launcher 및 Cloud Phone 안정성.** Android Launcher를 `0.1.62`로 업데이트하고, Lusor 웹 앱에서 브라우저 자동 번역 React DOM 충돌을 방지하고, Android 온보딩 중 비 macOS에서 Mac Bridge 단계를 보호하고, 가입 중 `/cla` 반환 경로를 보존하고, 잠긴 휴대폰 화면을 `PHONE_LOCKED`로 표면화하고, DDI 서비스가 마운트된 상태에서 잘못된 iOS 개발자 모드 꺼짐 오류를 수정했습니다.
 </Update>
 
 <Update label="2026년 12월 31일" description="12월 31일" tags={["Docs", "CLI", "MCP", "iOS", "Android", "Skills", "Web", "Community"]} rss={{ title: "2026년 12월 31일", description: "간체 중국어 현지화가 docs.lusor.ai/zh, lusor.ai/zh 및 오픈소스 README 전반에 출시되고, browseapps.sh가 109개 스킬, 149개 실제 휴대폰 WebP 미리보기, data.browseapps.sh 데이터셋 CDN, 크리에이터 제출, Hermes 검색 엔드포인트로 확장되었습니다. phone-cli v0.7.4~v0.7.6에 Windows x64 바이너리, Cloud 매핑, 시작 시 잠긴 MCP 라우팅, iOS/Android 가림(occlusion) 수정이 포함됩니다. lusor-ai/lusor의 검증 및 커뮤니티 스킬이 확장되고, Lusor 웹, iOS 26 페어링, Android 드라이버 안정성이 개선되었습니다.", date: "2026-12-31" }}>

@@ -12,7 +12,7 @@ rss: true
 
 ## 开源 `lusor-ai/lusor` CLI、本地运行器和格式修复
 
-- 新增 `--direct-file` 支持和 PowerShell JSON 指导（`#321` 由 [@kunalnios44-ctrl](https://github.com/kunalnios44-ctrl)）、优雅的 `SIGINT` 和 `SIGTERM` 录制刷新（`#337` 由 [@RachitSrivastava12](https://github.com/RachitSrivastava12)）、更清晰的本地模型设置错误（`#404` 由 [@AryanThakur01](https://github.com/AryanThakur01)），以及拒绝屏幕外圆角点击坐标（`#401` 由 [@am-selenephose](https://github.com/am-selenephose)）。
+- 新增 `--direct-file` 支持和 PowerShell JSON 指导（`#321` 由 [@kunalnios44-ctrl](https://github.com/kunalnios44-ctrl)）、优雅的 `SIGINT` 和 `SIGTERM` 录制刷新（`#337` 由 [@RachitSrivastava12](https://github.com/RachitSrivastava12)）、更清晰的本地模型设置错误（`#404` 由 [@AryanThakur01](https://github.com/AryanThakur01)），以及拒绝舍入后落在屏幕外的点击坐标（`#401` 由 [@am-selenephose](https://github.com/am-selenephose)）。
 - 修复 `walkIosList` `Load more` 行映射（`#304` 由 [@omkarjainak](https://github.com/omkarjainak)）、仅空白 `displayText` 回退（`#301` 由 [@omkarjainak](https://github.com/omkarjainak)）、`activeWindowXml` 中带引号的 `>` 解析、在一个 Android `ScrollView` 内保留同级 `RecyclerView`（`#342` 由 [@omkarjainak](https://github.com/omkarjainak)）、WebDriverAgent `hold_ms: 0` 点击路由、`type_secret` 超时报告、`lusor doctor` 缺失前置条件和格式错误的 MCP 配置诊断（`#334` 由 [@omkarjainak](https://github.com/omkarjainak)）、可中止的重试等待（`#348` 由 [@RachitSrivastava12](https://github.com/RachitSrivastava12)）、`scrape` 和 `crawl` 状态超时（[@RachitSrivastava12](https://github.com/RachitSrivastava12)）、不带国家代码的国际电话号码（[@Ankushyadav1712](https://github.com/Ankushyadav1712)），以及 Windows 检查脚本（[@devazya](https://github.com/devazya)）。
 
 ## BrowseApps（`browseapps.sh`）扩展至 119 个技能与社区指南
@@ -24,7 +24,7 @@ rss: true
 ## 文档、营销页面和 Lusor 应用可靠性
 
 - **文档和站点。** 在英文、韩文和简体中文文档中明确了托管 MCP `stale_ref` 恢复和 `--tab` 行为，更新了 Baemin 和 KakaoTalk 技能范围，在 [lusor.ai](https://lusor.ai) 上发布了 `/devices`、`/app-data`、隐形云手机和移动抓取 API 对比指南以及 TikTok 网页到应用教程，更新了工程招聘挑战和 `/careers`，使其与 App Skills 一起优先展示 `phone-cli` 和 `lusor` 代码 PR，并新增了指向 [app.lusor.ai/apply](https://app.lusor.ai/apply) 的 `/apply` 重定向。
-- **应用、Android Launcher 和 Cloud Phone 可靠性。** 将 Android Launcher 更新至 `0.1.62`，防止 Lusor 网页应用中的浏览器自动翻译 React DOM 崩溃，在 Android 引导期间对非 macOS 保护 Mac Bridge 步骤，在注册期间保留 `/cla` 返回路径，将锁定的手机屏幕呈现为 `PHONE_LOCKED`，修复 DDI 服务保持挂载时错误的 iOS 开发者模式关闭错误，并在席位正在配置时对 Cloud iPhone 退出事件排队。
+- **应用、Android Launcher 和 Cloud Phone 可靠性。** 将 Android Launcher 更新至 `0.1.62`，防止 Lusor 网页应用中的浏览器自动翻译 React DOM 崩溃，在 Android 引导期间对非 macOS 保护 Mac Bridge 步骤，在注册期间保留 `/cla` 返回路径，将锁定的手机屏幕呈现为 `PHONE_LOCKED`，修复 DDI 服务保持挂载时错误的 iOS 开发者模式关闭错误。
 </Update>
 
 <Update label="2026年12月31日" description="12月31日" tags={["Docs", "CLI", "MCP", "iOS", "Android", "Skills", "Web", "Community"]} rss={{ title: "2026年12月31日", description: "简体中文本地化上线 docs.lusor.ai/zh、lusor.ai/zh 及开源 README；browseapps.sh 扩展至 109 个技能、149 个真实手机 WebP 预览、data.browseapps.sh 数据集 CDN、创作者提交与 Hermes 发现端点；phone-cli v0.7.4 至 v0.7.6 发布 Windows x64 二进制、Cloud 映射、启动时锁定 MCP 路由以及 iOS/Android 遮挡修复；lusor-ai/lusor 扩展已验证与社区技能；Lusor 网页、iOS 26 配对与 Android 驱动可靠性改进。", date: "2026-12-31" }}>
