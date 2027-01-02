@@ -178,3 +178,16 @@ Never discard an unrelated existing draft or delete an existing event without ex
 - Unlabeled wrapper controls on the New Event sheet: The `All-day` toggle is an unlabeled `switch` paired with a sibling `text` label (`All-day`) inside `all_day_tile`, and rows such as `Does not repeat`, `Add video conferencing`, `Add location`, and `Add notification` pair unlabeled `button` parents with sibling `text` labels. Date and time pickers expose `desc=` attributes (`Start date:`, `Start time:`, `End date:`, `End time:`). Match by visible text, `desc=`, or resource ID rather than expecting a label on the button/switch itself.
 - CLI text input syntax: Passing the target ref as a positional argument fails with `error [bad_request]: type requires a single <text> argument`. Pass the ref option explicitly when typing text, or focus the field with `tap` first and then call `type "text"`.
 - Privacy: The New Event sheet displays the signed-in account email address in a `text` node above the calendar selector; redact emails and personal event titles before committing logs or screenshots.
+
+"
+"
+
+
+## SM-A125M / Android 12 real-phone notes (phone-cli 0.7.8)
+- Device: Samsung SM-A125M (a12ub), Android 12, SDK 31, USB via adb or Direct ADB fallback.
+- View persistence: after pressing back from an agenda, the app can return to the launcher; reopening Calendar then opens in Schedule view by default. The selected view is not restored across process exit. Choose the view again from the drawer after reopening.
+- Back handling: use press back (there is no back subcommand). From the day agenda, press back closed the app to the launcher instead of returning to month view.
+- Stale refs: refs shift on every transition (drawer open/close, month to week). Re-run snapshot and use refs from the current seq only. Do not retry a ref from a previous snapshot; on stale_ref, re-snapshot and resolve once.
+- Occlusion: while the drawer or the Create menu is open, day cells and toolbar controls remain in the tree with [occluded by ...]. Ignore them and interact only with visible controls.
+- Event detail: opening an event shows a bottom overlay with Close, Edit, More options, the title, date, recurrence and account. Close returns to the day view. Read only; do not tap Edit or delete unless explicitly asked and confirmed.
+- Privacy: redact account email and personal event details before committing logs or screenshots.
