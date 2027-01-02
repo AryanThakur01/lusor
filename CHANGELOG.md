@@ -4,6 +4,44 @@ Full release notes are on [GitHub Releases](https://github.com/lusor-ai/lusor/re
 The SDK keeps its own changelog in [`packages/sdk/CHANGELOG.md`](packages/sdk/CHANGELOG.md),
 with the same versions as [`@lusor/sdk`](https://www.npmjs.com/package/@lusor/sdk) on npm.
 
+## 0.7.36 (2027-01-02)
+
+### Added
+
+- **Verified NAVER Maps, Uber, and Slack Android guides with Korean parity (`skills/`).**
+  - Added the NAVER Maps Android search, place details, filters, and directions guide with Korean parity. [#390](https://github.com/lusor-ai/lusor/pull/390) by [@safwatch](https://github.com/safwatch).
+  - Added the Uber Android stops, pickup change, and scheduled price guide with Korean parity. [#434](https://github.com/lusor-ai/lusor/pull/434) by [@PavanSuryaChintada](https://github.com/PavanSuryaChintada).
+  - Refreshed the Slack Android guide for `phone-cli` 0.7.9 with Korean parity. [#444](https://github.com/lusor-ai/lusor/pull/444) by [@shiv-slbs](https://github.com/shiv-slbs).
+- **Community Google Calendar Android 12 notes (`skills-unverified/google-calendar`).** Added Android 12 Samsung SM-A125M notes and a redacted evaluation log for Google Calendar. [#433](https://github.com/lusor-ai/lusor/pull/433) by [@raulrodriguezmesia-blip](https://github.com/raulrodriguezmesia-blip).
+- **Password field metadata in Rust driver snapshots (`crates/lusor-drivers`).** Preserved the `password` flag and hint text on snapshot elements so agents can detect password fields reliably. [lusor-ai/phone-cli#168](https://github.com/lusor-ai/phone-cli/pull/168) by [@Ashish11828](https://github.com/Ashish11828).
+
+### Changed
+
+- **Lusor CLI `0.2.13` (`packages/cli`).** Bumped `lusor-ai` (npm) to `0.2.13`, shipping `UiCapture` node hash-collision fixes, zero-width space label fallback, nested and numeric secret redaction in local recordings, `AutoCompleteTextView` send-guard coverage, upfront `fill` validation and `longTap` duration guards, and `shellFailure` `am`/`monkey` echo filtering.
+- **Public CI Gradle caching and localized docs refinements (`.github/workflows/ci.yml`, `docs/`).** Cached Gradle wrapper and Maven dependencies in public CI for faster Android builds, and refined localized January 1 changelog and NAVER Maps Korean copy.
+
+### Security
+
+- **Nested and numeric secret redaction in local step recordings (`packages/local`).** Redacted secrets inside nested action payloads and numeric secret values in `LocalStepRecorder` so sensitive fields never leak into saved recordings. [#442](https://github.com/lusor-ai/lusor/pull/442) by [@omkarjainak](https://github.com/omkarjainak).
+- **`AutoCompleteTextView` recognition in `send-guard` (`packages/local`).** Treated `AutoCompleteTextView` fields as editable inputs in `send-guard` so recipient and send-screen checks cover autocomplete compose fields. [#435](https://github.com/lusor-ai/lusor/pull/435) by [@omkarjainak](https://github.com/omkarjainak).
+
+### Fixed
+
+- **Android accessibility subtree drops on node hash collisions (`apps/android-engine`).** Replaced hash-code-only visited tracking in `UiCapture.Walker` with node equality tracking and deferred identity-deduplicated recycling so sibling calendar and list subtrees are not dropped on `hashCode()` collisions. [#255](https://github.com/lusor-ai/lusor/pull/255) by [@murtazabaanihali](https://github.com/murtazabaanihali); real-device regression testing by [@tawakuliKH](https://github.com/tawakuliKH) ([#396](https://github.com/lusor-ai/lusor/pull/396)); fixes [lusor-ai/phone-cli#71](https://github.com/lusor-ai/phone-cli/issues/71).
+- **Zero-width space screen label fallback (`packages/format`, `crates/lusor-format`).** Ignored zero-width spaces and ECMAScript whitespace when selecting screen labels so formatted nodes fall back to readable `content_desc` labels across TypeScript and Rust. [#315](https://github.com/lusor-ai/lusor/pull/315) by [@omkarjainak](https://github.com/omkarjainak).
+- **Upfront `fill` validation before tapping (`packages/local`).** Validated `fill` text before tapping the target element in `InteractEngine` so invalid input fails without focusing the field. [#438](https://github.com/lusor-ai/lusor/pull/438) by [@omkarjainak](https://github.com/omkarjainak).
+- **Sub-millisecond `longTap` duration guard (`packages/local`).** Rejected `longTap` `durationMs` values below 1 ms in `InteractEngine` instead of rounding them down to zero. [#443](https://github.com/lusor-ai/lusor/pull/443) by [@omkarjainak](https://github.com/omkarjainak).
+- **Android `am` and `monkey` command-echo false failures (`packages/local`).** Skipped echoed `am` and `monkey` command lines in `AdbDriver.shellFailure` so valid app launches do not fail on echoed output. [#452](https://github.com/lusor-ai/lusor/pull/452) by [@omkarjainak](https://github.com/omkarjainak).
+- **TypeScript SDK passthrough URL composition (`packages/sdk`).** Composed relative query strings and fragments cleanly against custom `baseUrl` values in `makePassthroughRequest` instead of producing duplicate `?` separators or burying query parameters inside a base fragment.
+- **TypeScript SDK SSE event name preservation (`packages/sdk`).** Preserved SSE `event:` names in install stream frames instead of dropping custom event types. [#410](https://github.com/lusor-ai/lusor/pull/410) by [@185259536](https://github.com/185259536).
+- **Unique temp paths and `--compressed` retry in Rust ADB dumps (`crates/lusor-drivers`).** Used unique temporary dump paths and retried with `--compressed` on Android `could not get idle state` failures in `dump_ui_xml`. [#446](https://github.com/lusor-ai/lusor/pull/446) by [@omkarjainak](https://github.com/omkarjainak).
+- **Rotation-aware Android swipe bounds (`crates/lusor-drivers`).** Used `current_display_size()` in `swipe_direction()` so landscape swipes stay within the rotated display bounds. [#448](https://github.com/lusor-ai/lusor/pull/448) by [@omkarjainak](https://github.com/omkarjainak).
+- **Android editable class matching in clear and selector helpers (`crates/lusor-drivers`).** Matched Android editable class suffixes in `focused_edit_text_len` ([#437](https://github.com/lusor-ai/lusor/pull/437) by [@omkarjainak](https://github.com/omkarjainak)) and matched simple editable class names in `InteractEngine` selector disambiguation ([#441](https://github.com/lusor-ai/lusor/pull/441) by [@omkarjainak](https://github.com/omkarjainak)).
+- **Append-mode typing after existing field text (`crates/lusor-drivers`).** Moved the caret to the end of non-empty text fields on iPhone and Android when filling without `--clear`, while keeping humanized tap and typing cadence intact. [lusor-ai/phone-cli#134](https://github.com/lusor-ai/phone-cli/pull/134) by [@ReljaDev3](https://github.com/ReljaDev3).
+- **Android clear fallback, key-chord errors, and Windows `adb` server startup (`crates/lusor-drivers`).** Distinguished Android 13+ `input keycombination` rejections from minimum-SDK errors, exported shared `focused_edit_text_len` and `CLEAR_FALLBACK_DEL_COUNT` helpers for Android 12 and older clear fallbacks, and prestarted the Windows `adb` server to avoid pipe handle leaks.
+- **iOS Accessibility snapshot retention across transitions (`crates/lusor-ios-native`).** Retained the last healthy Accessibility snapshot across degraded transition dumps so transient iOS screen updates do not wipe element refs. [lusor-ai/phone-cli#167](https://github.com/lusor-ai/phone-cli/pull/167) by [@jiangzhenhua](https://github.com/jiangzhenhua).
+- **iOS tree value quoting (`crates/lusor-drivers`).** Quoted iOS tree values ending like state markers so snapshot tokenization remains unambiguous. [lusor-ai/phone-cli#135](https://github.com/lusor-ai/phone-cli/pull/135) by [@ReljaDev3](https://github.com/ReljaDev3).
+
 ## 0.7.35 (2027-01-01)
 
 ### Added
