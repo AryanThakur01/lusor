@@ -103,7 +103,8 @@ pub const ANDROID_PERMISSION_PROMPT_PACKAGES: &[&str] = &[
     "com.android.packageinstaller",
 ];
 const MAX_ADB_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
-const CLEAR_FALLBACK_DEL_COUNT: usize = 200;
+/// Maximum `KEYCODE_DEL` count sent when clearing a focused field without `keycombination`.
+pub const CLEAR_FALLBACK_DEL_COUNT: usize = 200;
 const MAX_URL_CHARS: usize = 4_096;
 const DEFAULT_SWIPE_AMOUNT: f32 = 0.55;
 const DEFAULT_SWIPE_DURATION_MS: u32 = 300;
@@ -1561,6 +1562,21 @@ fn android_chord_keycode(key: &str) -> Option<u32> {
     Some(code)
 }
 
+/// Character count of the focused single-line `EditText` in a `UIAutomator` XML dump, or `None`
+/// when it cannot be trusted (no focused `EditText`, password field, or multi-line text).
+#[must_use]
+pub fn focused_edit_text_len(xml: &str) -> Option<usize> {
+    let node = parse_uiautomator_hierarchy(xml, None)
+        .nodes
+        .into_iter()
+        .find(|n| n.flags.focused && n.class_name == "android.widget.EditText")?;
+    if node.flags.password == Some(true) {
+        return None;
+    }
+    let text = node.text.unwrap_or_default();
+    (!text.contains('\n')).then(|| text.chars().count())
+}
+
 /// Error detail when a device cannot send key chords.
 #[must_use]
 pub fn key_chord_unsupported_message(sdk: Option<u32>) -> String {
@@ -1572,6 +1588,17 @@ pub fn key_chord_unsupported_message(sdk: Option<u32>) -> String {
             "could not read the Android version, and key chords need Android 13 (API 33) or newer"
                 .to_string()
         }
+    }
+}
+
+/// Error detail when an Android 13+ device rejects `input keycombination`.
+#[must_use]
+pub fn key_chord_rejected_message(sdk: Option<u32>) -> String {
+    match sdk {
+        Some(level) => {
+            format!("device (API {level}) rejected `input keycombination` for this key chord")
+        }
+        None => "device rejected `input keycombination` for this key chord".to_string(),
     }
 }
 
@@ -2947,13 +2974,18 @@ impl AdbClient {
     /// `keycombination` is missing or sends the keys without their modifiers, or if `adb` fails.
     pub fn key_chord(&self, codes: &[u32]) -> Result<(), AdbError> {
         let sdk = self.android_sdk_level()?;
-        if sdk.is_none_or(|level| level < ANDROID_KEYCOMBINATION_MIN_SDK)
-            || !self.keycombination(codes)?
-        {
+        if sdk.is_none_or(|level| level < ANDROID_KEYCOMBINATION_MIN_SDK) {
             return Err(AdbError::CommandFailed {
                 command: "shell input keycombination".to_string(),
                 code: None,
                 detail: key_chord_unsupported_message(sdk),
+            });
+        }
+        if !self.keycombination(codes)? {
+            return Err(AdbError::CommandFailed {
+                command: "shell input keycombination".to_string(),
+                code: None,
+                detail: key_chord_rejected_message(sdk),
             });
         }
         Ok(())
@@ -3054,15 +3086,7 @@ impl AdbClient {
     /// trusted (no such node, password, multi-line text, or a failed UI dump).
     fn focused_text_len(&self) -> Option<usize> {
         let xml = self.dump_ui_xml().ok()?;
-        let node = parse_uiautomator_hierarchy(&xml, None)
-            .nodes
-            .into_iter()
-            .find(|n| n.flags.focused && n.class_name == "android.widget.EditText")?;
-        if node.flags.password == Some(true) {
-            return None;
-        }
-        let text = node.text.unwrap_or_default();
-        (!text.contains('\n')).then(|| text.chars().count())
+        focused_edit_text_len(&xml)
     }
 
     fn type_ascii_chunks(&self, line: &str) -> Result<(), AdbError> {
@@ -6736,5 +6760,32 @@ exit 1"#,
         .expect("PATH beats ANDROID_HOME");
         assert!(on_path_flag);
         assert_eq!(found_path, path_adb);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn key_chord_distinguishes_api_33_rejection_from_minimum_sdk_guard() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let stub = write_stub_adb(
+            tmp.path(),
+            r#"if [ "$4" = "getprop" ] && [ "$5" = "ro.build.version.sdk" ]; then
+  printf "34\n"
+  exit 0
+fi
+if [ "$4" = "input" ] && [ "$5" = "keycombination" ]; then
+  printf "Error: Unknown command 'keycombination'\n" >&2
+  exit 1
+fi
+exit 0"#,
+        );
+
+        let client = AdbClient::new("emulator-5554").with_adb_path(stub.display().to_string());
+        let err = client
+            .key_chord(&[KEYCODE_CTRL_LEFT, KEYCODE_A])
+            .expect_err("API 34 rejection must surface as command failure");
+        let msg = err.to_string();
+        assert!(msg.contains("rejected `input keycombination`"), "{msg}");
+        assert!(msg.contains("API 34"), "{msg}");
+        assert!(!msg.contains("Android 13 (API 33) or newer"), "{msg}");
     }
 }
